@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
         advTitle.setPadding(0,dp(14),0,dp(4));settings.addView(advTitle);
         RadioGroup rg=new RadioGroup(this);rg.setOrientation(RadioGroup.HORIZONTAL);
         int[] advVals={0,10,20,30};
-        String[] advLabels={"0毫秒","10毫秒","20毫秒","30毫秒"};
+        String[] advLabels={"0ms","10ms","20ms","30ms"};
         int curAdv=Prefs.get(this).getInt("advance_ms",10);
         for(int i=0;i<advVals.length;i++){
             RadioButton rb=new RadioButton(this);rb.setText(advLabels[i]);rb.setTextSize(13);
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         TextView calStatus=text("当前："+TimeSync.source+"，偏差 "+TimeSync.offsetMs+"ms",13,0xFF888888,false);
         settings.addView(calStatus);
         LinearLayout calRow=new LinearLayout(this);calRow.setOrientation(LinearLayout.HORIZONTAL);
-        Button calPdd=new Button(this);calPdd.setText("校准拼多多平台时间");calPdd.setTextSize(13);
+        Button calPdd=new Button(this);calPdd.setText("校准拼多多时间");calPdd.setTextSize(13);
         Button calNtp=new Button(this);calNtp.setText("校准 NTP 时间");calNtp.setTextSize(13);
         calPdd.setOnClickListener(v->{calStatus.setText("校准中…");
             TimeSync.syncPdd(()->runOnUiThread(()->calStatus.setText(
