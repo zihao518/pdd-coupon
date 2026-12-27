@@ -132,7 +132,18 @@ public class MainActivity extends Activity {
         h.setPadding(0,dp(10),0,0);h.setLineSpacing(dp(4),1f);help.addView(h);
         root.addView(help);
 
+        LinearLayout about=card();
+        about.addView(text("关于",17,0xFF222222,true));
+        String ver="";try{ver=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){}
+        TextView verTv=text("当前版本 v"+ver,14,0xFF666666,false);
+        verTv.setPadding(0,dp(8),0,0);about.addView(verTv);
+        Button bUpdate=button("检查更新",0xFFE02E24,Color.WHITE);
+        bUpdate.setOnClickListener(v->UpdateChecker.check(this,true));
+        about.addView(bUpdate);
+        root.addView(about);
+
         setContentView(scroll);
+        UpdateChecker.check(this,false);
     }
 
     private boolean accessibilityOn(){

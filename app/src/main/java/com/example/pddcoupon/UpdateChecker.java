@@ -1,0 +1,99 @@
+package com.example.pddcoupon;
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.provider.Settings;
+import android.widget.Toast;
+import androidx.core.content.FileProvider;
+import java.io.*;
+import java.net.*;
+import org.json.*;
+
+public class UpdateChecker {
+    private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
+    public static void check(Activity act, boolean manual){
+        new Thread(()->{
+            try{
+                HttpURLConnection c=(HttpURLConnection)new URL(API).openConnection();
+                c.setConnectTimeout(10000);c.setReadTimeout(10000);
+                c.setRequestProperty("Accept","application/vnd.github+json");
+                c.setRequestProperty("User-Agent","pdd-coupon");
+                BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream()));
+                StringBuilder sb=new StringBuilder();String line;
+                while((line=r.readLine())!=null)sb.append(line);
+                JSONObject j=new JSONObject(sb.toString());
+                String tag=j.getString("tag_name").replace("v","");
+                String notes=j.optString("body","");
+                String apkUrl=null;String apkName=null;
+                JSONArray assets=j.getJSONArray("assets");
+                for(int i=0;i<assets.length();i++){
+                    JSONObject a=assets.getJSONObject(i);
+                    if(a.getString("name").endsWith(".apk")){
+                        apkUrl=a.getString("browser_download_url");apkName=a.getString("name");break;
+                    }
+                }
+                String cur=act.getPackageManager().getPackageInfo(act.getPackageName(),0).versionName;
+                if(apkUrl!=null && compare(tag,cur)>0){
+                    String url=apkUrl,name=apkName;
+                    act.runOnUiThread(()->showDialog(act,cur,tag,notes,url,name));
+                }else if(manual){
+                    act.runOnUiThread(()->Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show());
+                }
+            }catch(Exception e){
+                if(manual)act.runOnUiThread(()->Toast.makeText(act,"检查更新失败："+e.getMessage(),Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+    private static int compare(String a,String b){
+        String[] x=a.split("\\."),y=b.split("\\.");
+        for(int i=0;i<Math.max(x.length,y.length);i++){
+            int xi=i<x.length?Integer.parseInt(x[i]):0;
+            int yi=i<y.length?Integer.parseInt(y[i]):0;
+            if(xi!=yi)return xi-yi;
+        }
+        return 0;
+    }
+    private static void showDialog(Activity act,String cur,String tag,String notes,String url,String name){
+        String msg="当前版本 v"+cur+"，最新版本 v"+tag;
+        if(notes!=null&&!notes.trim().isEmpty())msg+="\n\n"+notes.trim();
+        new AlertDialog.Builder(act).setTitle("发现新版本")
+            .setMessage(msg)
+            .setPositiveButton("下载安装",(d,w)->download(act,url,name))
+            .setNegativeButton("稍后再说",null).show();
+    }
+    private static void download(Activity act,String url,String name){
+        Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
+        new Thread(()->{
+            try{
+                File dir=new File(act.getExternalCacheDir(),"update");
+                if(!dir.exists())dir.mkdirs();
+                File out=new File(dir,name);
+                HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+                c.setInstanceFollowRedirects(true);
+                c.setRequestProperty("User-Agent","pdd-coupon");
+                InputStream in=c.getInputStream();
+                FileOutputStream fos=new FileOutputStream(out);
+                byte[] buf=new byte[8192];int n;
+                while((n=in.read(buf))>0)fos.write(buf,0,n);
+                fos.close();in.close();
+                act.runOnUiThread(()->install(act,out));
+            }catch(Exception e){
+                act.runOnUiThread(()->Toast.makeText(act,"下载失败："+e.getMessage(),Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+    private static void install(Activity act,File apk){
+        if(Build.VERSION.SDK_INT>=26 && !act.getPackageManager().canRequestPackageInstalls()){
+            Toast.makeText(act,"请先允许本应用安装未知应用，然后重新点下载安装",Toast.LENGTH_LONG).show();
+            act.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:"+act.getPackageName())));
+            return;
+        }
+        Uri uri=FileProvider.getUriForFile(act,act.getPackageName()+".fileprovider",apk);
+        Intent i=new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(uri,"application/vnd.android.package-archive");
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
+        act.startActivity(i);
+    }
+}
