@@ -115,7 +115,7 @@ public class CouponService extends AccessibilityService {
                 overlayShown=false;
             }
             if(overlayShown&&overlayTv!=null){
-                java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("HH:mm:ss.SSS",Locale.CHINA);
+                java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("HH:mm:ss.SS",Locale.CHINA);
                 overlayTv.setText(f.format(new java.util.Date(TimeSync.now())));
             }
         });
