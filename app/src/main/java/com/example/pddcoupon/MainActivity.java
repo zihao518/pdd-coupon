@@ -114,20 +114,6 @@ public class MainActivity extends Activity {
             catch(Exception e){startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
         });
         root.addView(b2);
-        Button bAuto=button("②+ 允许自启动（防系统关闭无障碍）",Color.WHITE,0xFF222222);
-        bAuto.setOnClickListener(v->{
-            String[][] acts={
-                {"com.coloros.safecenter","com.coloros.safecenter.permission.startup.StartupAppListActivity"},
-                {"com.coloros.safecenter","com.coloros.safecenter.startupapp.StartupAppListActivity"},
-                {"com.oplus.safecenter","com.oplus.safecenter.permission.startup.StartupAppListActivity"},
-                {"com.android.settings","com.android.settings.Settings$AppOpsSummaryActivity"}};
-            for(String[] a2:acts){try{Intent i=new Intent();i.setComponent(new ComponentName(a2[0],a2[1]));
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);return;}catch(Exception ignored){}}
-            try{Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:"+getPackageName()));startActivity(i);}catch(Exception ignored){}
-            Toast.makeText(this,"在应用信息里打开：自启动/关联启动，并把耗电管理设为允许后台运行",Toast.LENGTH_LONG).show();
-        });
-        root.addView(bAuto);
         Button b3=button("③ 打开拼多多",0xFF07C160,Color.WHITE);
         b3.setOnClickListener(v->{
             Intent i=getPackageManager().getLaunchIntentForPackage("com.xunmeng.pinduoduo");
