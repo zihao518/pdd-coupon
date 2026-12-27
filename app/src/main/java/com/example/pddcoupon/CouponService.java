@@ -45,7 +45,7 @@ public class CouponService extends AccessibilityService {
         PendingIntent pi=PendingIntent.getActivity(this,0,i,PendingIntent.FLAG_IMMUTABLE);
         Notification n=new Notification.Builder(this,"coupon")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("整点抢券助手运行中")
+            .setContentTitle("抢券助手运行中")
             .setContentText(text).setContentIntent(pi).setOngoing(true).build();
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(1,n);
     }
@@ -86,11 +86,13 @@ public class CouponService extends AccessibilityService {
             AccessibilityNodeInfo root=getRootInActiveWindow();
             inPdd=root!=null&&"com.xunmeng.pinduoduo".equals(String.valueOf(root.getPackageName()));
             Calendar c=Calendar.getInstance();
-            int min=c.get(Calendar.MINUTE), sec=c.get(Calendar.SECOND);
-            int remain=(30-(min%30))*60-sec; if(remain>1800)remain-=1800;
+            int hour=c.get(Calendar.HOUR_OF_DAY), min=c.get(Calendar.MINUTE), sec=c.get(Calendar.SECOND);
+            long remain=(Slots.nextSlotMillis(c)-System.currentTimeMillis())/1000;
+            boolean grabbing=Slots.isSlot(hour,min)&&sec<=12;
             if(!Prefs.enabled(this))statusText="已暂停（设置里开启自动抢券）";
             else if(!inPdd)statusText="等待进入拼多多抢券页";
-            else if(min%30==0&&sec<=12)statusText="抢券中…";
+            else if(grabbing)statusText="抢券中…";
+            else if(remain>=3600)statusText=String.format(Locale.CHINA,"下一场 %d小时%02d分",remain/3600,(remain%3600)/60);
             else statusText=String.format(Locale.CHINA,"下一场 %02d:%02d · 已就绪",remain/60,remain%60);
             updateOverlay();
             notifyStatus(statusText);
@@ -98,17 +100,17 @@ public class CouponService extends AccessibilityService {
 
             int w=getResources().getDisplayMetrics().widthPixels;
             int h=getResources().getDisplayMetrics().heightPixels;
-            long slot=System.currentTimeMillis()/1800000L;
-            if(min%30==29&&sec==50&&lastVibrateSlot!=slot){lastVibrateSlot=slot;vibrate(200);}
-            if(min%30==29&&sec>=40){recordButton(w,h);return;}
-            if(!(min%30==0&&sec<=12))return;
+            long nextSlot=Slots.nextSlotMillis(c);
+            if(nextSlot-System.currentTimeMillis()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);}
+            if(nextSlot-System.currentTimeMillis()<=20000){recordButton(w,h);return;}
+            if(!grabbing)return;
             long now=System.currentTimeMillis();
             if(now-lastAction<650)return;
             lastAction=now;
             long minuteSlot=now/60000L;
             if(lastPullSlot!=minuteSlot&&sec<=1){
                 lastPullSlot=minuteSlot;pullDown(w,h);
-                Prefs.log(this,"整点下拉刷新");vibrate(120);return;
+                Prefs.log(this,"到点下拉刷新");vibrate(120);return;
             }
             if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮");return;}
             int x=btnX>0?btnX:(int)(w*0.80f);
@@ -125,7 +127,7 @@ public class CouponService extends AccessibilityService {
             Rect r=new Rect();n.getBoundsInScreen(r);
             if(r.centerY()<h*0.35f&&r.centerX()>w*0.5f&&r.centerY()<bestY){
                 bestY=r.centerY();btnX=r.centerX();btnY=r.centerY();
-                statusText="已记录按钮位置，等待整点";
+                statusText="已记录按钮位置，等待开抢";
             }
         }
     }

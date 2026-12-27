@@ -54,8 +54,8 @@ public class MainActivity extends Activity {
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20),dp(28),dp(20),dp(28));scroll.addView(root);
 
-        root.addView(text("🎟 整点抢券助手",26,0xFFE02E24,true));
-        TextView sub=text("拼多多每半小时一场 · 整点自动下拉刷新并点击",14,0xFF666666,false);
+        root.addView(text("🎟 抢券助手",26,0xFFE02E24,true));
+        TextView sub=text("8-20点每半小时 · 20-21点每15分钟 · 0点一场",14,0xFF666666,false);
         sub.setPadding(0,dp(6),0,0);root.addView(sub);
 
         LinearLayout statusCard=card();
@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
 
         LinearLayout settings=card();
         settings.addView(text("设置",17,0xFF222222,true));
-        settings.addView(switchRow("自动抢券","整点自动下拉刷新并点击按钮","enabled",true));
+        settings.addView(switchRow("自动抢券","到点自动下拉刷新并点击按钮","enabled",true));
         settings.addView(switchRow("悬浮状态条","在拼多多页面顶部显示倒计时和状态","overlay",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
         settings.addView(switchRow("通知提醒","后台常驻通知显示下一场时间","notify",true));
@@ -95,9 +95,9 @@ public class MainActivity extends Activity {
         LinearLayout help=card();
         help.addView(text("使用方法",17,0xFF222222,true));
         TextView h=text("1. 开启无障碍服务，允许通知和后台运行\n"
-            +"2. 提前用减减卡解锁，停在拼多多整点抢券页\n"
+            +"2. 提前用减减卡解锁，停在拼多多抢券页\n"
             +"3. 页面顶部会出现红色悬浮条显示倒计时\n"
-            +"4. 整点自动下拉刷新并点击抢券按钮\n\n"
+            +"4. 到点自动下拉刷新并点击抢券按钮\n\n"
             +"⚠ 自动化可能触发拼多多风控，风险自行承担。",14,0xFF444444,false);
         h.setPadding(0,dp(10),0,0);h.setLineSpacing(dp(4),1f);help.addView(h);
         root.addView(help);
@@ -113,10 +113,9 @@ public class MainActivity extends Activity {
         boolean on=accessibilityOn();
         statusTv.setText(on?"● 服务运行中":"● 服务未开启");
         statusTv.setTextColor(on?0xFF07C160:0xFFE02E24);
-        Calendar c=Calendar.getInstance();
-        int min=c.get(Calendar.MINUTE),sec=c.get(Calendar.SECOND);
-        int remain=(30-(min%30))*60-sec; if(remain>1800)remain-=1800;
-        countdownTv.setText(String.format(Locale.CHINA,"下一场 %02d:%02d",remain/60,remain%60));
+        long remain=(Slots.nextSlotMillis(Calendar.getInstance())-System.currentTimeMillis())/1000;
+        if(remain>=3600)countdownTv.setText(String.format(Locale.CHINA,"下一场 %d小时%02d分",remain/3600,(remain%3600)/60));
+        else countdownTv.setText(String.format(Locale.CHINA,"下一场 %02d:%02d",remain/60,remain%60));
         logTv.setText("最近动作："+Prefs.get(this).getString("last_log","暂无"));
     }
     protected void onResume(){super.onResume();
