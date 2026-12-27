@@ -7,7 +7,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.view.*;
 import android.view.accessibility.*;
-import android.widget.TextView;
+import android.widget.*;
 import java.util.*;
 import java.util.concurrent.*;
 
@@ -18,7 +18,7 @@ public class CouponService extends AccessibilityService {
     private volatile long lastPullSlot = -1;
     private volatile boolean inPdd = false;
     private volatile String statusText = "等待进入拼多多";
-    private TextView overlayTv;
+    private TextView overlayTv;private LinearLayout overlayRoot;private LinearLayout overlayControls;
     private WindowManager wm;
     private boolean overlayShown = false;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -57,15 +57,34 @@ public class CouponService extends AccessibilityService {
 
     private void updateOverlay(){
         mainHandler.post(()->{
-            boolean want=Prefs.overlay(this)&&Prefs.enabled(this)&&inPdd;
+            boolean want=Prefs.overlay(this)&&inPdd;
             if(want&&!overlayShown){
                 wm=(WindowManager)getSystemService(WINDOW_SERVICE);
-                overlayTv=new TextView(this);
-                overlayTv.setTextColor(Color.WHITE);overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",14));overlayTv.setGravity(android.view.Gravity.CENTER);
-                overlayTv.setPadding(36,14,36,14);
+                overlayRoot=new LinearLayout(this);
+                overlayRoot.setOrientation(LinearLayout.VERTICAL);
                 GradientDrawable bg=new GradientDrawable();
-                bg.setColor(0xE6E02E24);bg.setCornerRadius(60);
-                overlayTv.setBackground(bg);
+                bg.setColor(0xE6E02E24);bg.setCornerRadius(40);
+                overlayRoot.setBackground(bg);
+                overlayRoot.setPadding(30,10,30,10);
+                overlayTv=new TextView(this);
+                overlayTv.setTextColor(Color.WHITE);
+                overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
+                overlayTv.setGravity(Gravity.CENTER);
+                overlayRoot.addView(overlayTv);
+                overlayControls=new LinearLayout(this);
+                overlayControls.setOrientation(LinearLayout.HORIZONTAL);
+                overlayControls.setGravity(Gravity.CENTER);
+                overlayControls.setVisibility(View.GONE);
+                Button minus=new Button(this);minus.setText("－ 缩小");minus.setTextSize(13);
+                Button plus=new Button(this);plus.setText("＋ 放大");plus.setTextSize(13);
+                minus.setOnClickListener(v->{
+                    int sz=Math.max(10,Prefs.get(this).getInt("overlay_size",16)-2);
+                    Prefs.get(this).edit().putInt("overlay_size",sz).apply();overlayTv.setTextSize(sz);});
+                plus.setOnClickListener(v->{
+                    int sz=Math.min(32,Prefs.get(this).getInt("overlay_size",16)+2);
+                    Prefs.get(this).edit().putInt("overlay_size",sz).apply();overlayTv.setTextSize(sz);});
+                overlayControls.addView(minus);overlayControls.addView(plus);
+                overlayRoot.addView(overlayControls);
                 WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -75,25 +94,29 @@ public class CouponService extends AccessibilityService {
                 lp.x=Prefs.get(this).getInt("overlay_x",200);lp.y=Prefs.get(this).getInt("overlay_y",90);
                 final WindowManager.LayoutParams flp=lp;
                 overlayTv.setOnTouchListener(new View.OnTouchListener(){
-                    float dx,dy;int ox,oy;
+                    float dx,dy;int ox,oy;boolean moved;
                     public boolean onTouch(View v,MotionEvent e){
-                        if(e.getAction()==MotionEvent.ACTION_DOWN){dx=e.getRawX();dy=e.getRawY();ox=flp.x;oy=flp.y;return true;}
-                        if(e.getAction()==MotionEvent.ACTION_MOVE){flp.x=ox+(int)(e.getRawX()-dx);flp.y=oy+(int)(e.getRawY()-dy);
-                            try{wm.updateViewLayout(overlayTv,flp);}catch(Exception ignored){}return true;}
+                        if(e.getAction()==MotionEvent.ACTION_DOWN){dx=e.getRawX();dy=e.getRawY();ox=flp.x;oy=flp.y;moved=false;return true;}
+                        if(e.getAction()==MotionEvent.ACTION_MOVE){
+                            if(Math.abs(e.getRawX()-dx)>12||Math.abs(e.getRawY()-dy)>12)moved=true;
+                            if(moved){flp.x=ox+(int)(e.getRawX()-dx);flp.y=oy+(int)(e.getRawY()-dy);
+                                try{wm.updateViewLayout(overlayRoot,flp);}catch(Exception ignored){}}
+                            return true;}
                         if(e.getAction()==MotionEvent.ACTION_UP){
-                            Prefs.get(CouponService.this).edit().putInt("overlay_x",flp.x).putInt("overlay_y",flp.y).apply();return true;}
+                            if(moved)Prefs.get(CouponService.this).edit().putInt("overlay_x",flp.x).putInt("overlay_y",flp.y).apply();
+                            else overlayControls.setVisibility(
+                                overlayControls.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE);
+                            return true;}
                         return false;
                     }});
-                try{wm.addView(overlayTv,lp);overlayShown=true;}catch(Exception ignored){}
+                try{wm.addView(overlayRoot,lp);overlayShown=true;}catch(Exception ignored){}
             }else if(!want&&overlayShown){
-                try{wm.removeView(overlayTv);}catch(Exception ignored){}
+                try{wm.removeView(overlayRoot);}catch(Exception ignored){}
                 overlayShown=false;
             }
             if(overlayShown&&overlayTv!=null){
-                overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",14));
                 java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("HH:mm:ss.SSS",Locale.CHINA);
-                overlayTv.setText("🎟 "+f.format(new java.util.Date(TimeSync.now()))+"\n"+statusText
-                    +"\n"+TimeSync.source+" 偏差"+TimeSync.offsetMs+"ms");
+                overlayTv.setText(f.format(new java.util.Date(TimeSync.now())));
             }
         });
     }
@@ -180,7 +203,7 @@ public class CouponService extends AccessibilityService {
     public void onInterrupt(){}
     public void onDestroy(){
         if(exec!=null)exec.shutdownNow();
-        mainHandler.post(()->{if(overlayShown)try{wm.removeView(overlayTv);}catch(Exception ignored){}});
+        mainHandler.post(()->{if(overlayShown)try{wm.removeView(overlayRoot);}catch(Exception ignored){}});
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(1);
         super.onDestroy();
     }

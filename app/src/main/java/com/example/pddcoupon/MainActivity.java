@@ -68,35 +68,40 @@ public class MainActivity extends Activity {
 
         LinearLayout settings=card();
         settings.addView(text("设置",17,0xFF222222,true));
-        settings.addView(switchRow("自动抢券","到点自动下拉刷新并点击按钮","enabled",true));
+        settings.addView(switchRow("抢券开关","开启自动刷新抢购；关闭只显示悬浮计时器","enabled",true));
         settings.addView(switchRow("悬浮状态条","在拼多多页面顶部显示倒计时和状态","overlay",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
         settings.addView(switchRow("通知提醒","后台常驻通知显示下一场时间","notify",true));
         TextView advTitle=text("提前刷新（到点前下拉）",16,0xFF222222,false);
         advTitle.setPadding(0,dp(14),0,dp(4));settings.addView(advTitle);
         RadioGroup rg=new RadioGroup(this);rg.setOrientation(RadioGroup.HORIZONTAL);
-        int[] advVals={0,100,300,500,1000,2000};
-        String[] advLabels={"0","0.1秒","0.3秒","0.5秒","1秒","2秒"};
-        int curAdv=Prefs.get(this).getInt("advance_ms",500);
+        int[] advVals={0,10,20,30};
+        String[] advLabels={"0毫秒","10毫秒","20毫秒","30毫秒"};
+        int curAdv=Prefs.get(this).getInt("advance_ms",10);
         for(int i=0;i<advVals.length;i++){
             RadioButton rb=new RadioButton(this);rb.setText(advLabels[i]);rb.setTextSize(13);
-            rb.setId(advVals[i]);if(advVals[i]==curAdv)rb.setChecked(true);rg.addView(rb);
+            rb.setId(1000+advVals[i]);if(advVals[i]==curAdv)rb.setChecked(true);rg.addView(rb);
         }
-        rg.setOnCheckedChangeListener((g,id)->Prefs.get(this).edit().putInt("advance_ms",id).apply());
+        rg.setOnCheckedChangeListener((g,id)->Prefs.get(this).edit().putInt("advance_ms",id-1000).apply());
         settings.addView(rg);
-        TextView sizeTitle=text("悬浮窗大小",16,0xFF222222,false);
-        sizeTitle.setPadding(0,dp(14),0,0);settings.addView(sizeTitle);
-        SeekBar sb=new SeekBar(this);sb.setMax(16);
-        sb.setProgress(Prefs.get(this).getInt("overlay_size",14)-12);
-        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar b,int prog,boolean fromUser){
-                Prefs.get(MainActivity.this).edit().putInt("overlay_size",prog+12).apply();}
-            public void onStartTrackingTouch(SeekBar b){}
-            public void onStopTrackingTouch(SeekBar b){}
-        });
-        settings.addView(sb);
-        TextView hint=text("悬浮窗可直接拖动调整位置，显示平台校准时间（精确到毫秒）",13,0xFF888888,false);
-        settings.addView(hint);
+        TextView calTitle=text("时间校准",16,0xFF222222,false);
+        calTitle.setPadding(0,dp(14),0,dp(4));settings.addView(calTitle);
+        TextView calStatus=text("当前："+TimeSync.source+"，偏差 "+TimeSync.offsetMs+"ms",13,0xFF888888,false);
+        settings.addView(calStatus);
+        LinearLayout calRow=new LinearLayout(this);calRow.setOrientation(LinearLayout.HORIZONTAL);
+        Button calPdd=new Button(this);calPdd.setText("校准拼多多平台时间");calPdd.setTextSize(13);
+        Button calNtp=new Button(this);calNtp.setText("校准 NTP 时间");calNtp.setTextSize(13);
+        calPdd.setOnClickListener(v->{calStatus.setText("校准中…");
+            TimeSync.syncPdd(()->runOnUiThread(()->calStatus.setText(
+                "当前："+TimeSync.source+"，偏差 "+TimeSync.offsetMs+"ms")));});
+        calNtp.setOnClickListener(v->{calStatus.setText("校准中…");
+            TimeSync.syncNtp(()->runOnUiThread(()->calStatus.setText(
+                "当前："+TimeSync.source+"，偏差 "+TimeSync.offsetMs+"ms")));});
+        calRow.addView(calPdd,new LinearLayout.LayoutParams(0,-2,1));
+        calRow.addView(calNtp,new LinearLayout.LayoutParams(0,-2,1));
+        settings.addView(calRow);
+        TextView hint=text("悬浮窗只显示一行毫秒时间；点击悬浮窗可放大/缩小，拖动可移动位置",13,0xFF888888,false);
+        hint.setPadding(0,dp(8),0,0);settings.addView(hint);
         root.addView(settings);
 
         Button b1=button("① 开启无障碍服务（必须）",0xFFE02E24,Color.WHITE);

@@ -9,13 +9,22 @@ public class TimeSync {
     public static volatile String source = "未校准";
     public static long now(){ return System.currentTimeMillis()+offsetMs; }
 
-    public static void syncAsync(){
+    public static void syncAsync(){ syncNtp(null); }
+    public static void syncNtp(Runnable done){
         new Thread(()->{
             Long off=sntp("ntp.aliyun.com");
             if(off==null)off=sntp("ntp1.aliyun.com");
-            if(off!=null){offsetMs=off;source="NTP校准";return;}
-            off=httpDate("https://mobile.yangkeduo.com");
-            if(off!=null){offsetMs=off;source="拼多多服务器时间";}
+            if(off!=null){offsetMs=off;source="NTP校准";}
+            else syncPdd(done);
+            if(done!=null)done.run();
+        }).start();
+    }
+    public static void syncPdd(Runnable done){
+        new Thread(()->{
+            Long off=httpDate("https://mobile.yangkeduo.com");
+            if(off==null)off=httpDate("https://www.pinduoduo.com");
+            if(off!=null){offsetMs=off;source="拼多多平台时间";}
+            if(done!=null)done.run();
         }).start();
     }
     private static Long sntp(String host){
