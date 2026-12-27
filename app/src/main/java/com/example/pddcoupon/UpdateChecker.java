@@ -12,6 +12,7 @@ import org.json.*;
 
 public class UpdateChecker {
     private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
+    private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
     public static void check(Activity act, boolean manual){
         new Thread(()->{
             try{
@@ -69,10 +70,19 @@ public class UpdateChecker {
                 File dir=new File(act.getExternalCacheDir(),"update");
                 if(!dir.exists())dir.mkdirs();
                 File out=new File(dir,name);
-                HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
-                c.setInstanceFollowRedirects(true);
-                c.setRequestProperty("User-Agent","pdd-coupon");
-                InputStream in=c.getInputStream();
+                String[] mirrors={"", "https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/", "https://mirror.ghproxy.com/"};
+                InputStream in=null;Exception last=null;
+                for(String prefix:mirrors){
+                    try{
+                        HttpURLConnection c=(HttpURLConnection)new URL(prefix+url).openConnection();
+                        c.setInstanceFollowRedirects(true);
+                        c.setConnectTimeout(8000);c.setReadTimeout(30000);
+                        c.setRequestProperty("User-Agent","pdd-coupon");
+                        if(c.getResponseCode()>=400)throw new java.io.IOException("HTTP "+c.getResponseCode());
+                        in=c.getInputStream();break;
+                    }catch(Exception e){last=e;}
+                }
+                if(in==null)throw last!=null?last:new java.io.IOException("download failed");
                 FileOutputStream fos=new FileOutputStream(out);
                 byte[] buf=new byte[8192];int n;
                 while((n=in.read(buf))>0)fos.write(buf,0,n);
