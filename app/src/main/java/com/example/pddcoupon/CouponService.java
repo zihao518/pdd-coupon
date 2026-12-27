@@ -21,6 +21,7 @@ public class CouponService extends AccessibilityService {
     private TextView overlayTv;private LinearLayout overlayRoot;private LinearLayout overlayControls;
     private WindowManager wm;
     private boolean overlayShown = false;
+    private boolean overlayDismissed = false;
     private Handler mainHandler = new Handler(Looper.getMainLooper());
     private long lastNotify = 0;
     private long lastVibrateSlot = -1;
@@ -57,7 +58,8 @@ public class CouponService extends AccessibilityService {
 
     private void updateOverlay(){
         mainHandler.post(()->{
-            boolean want=Prefs.overlay(this)&&inPdd;
+            if(!inPdd)overlayDismissed=false;
+            boolean want=Prefs.overlay(this)&&inPdd&&!overlayDismissed;
             if(want&&!overlayShown){
                 wm=(WindowManager)getSystemService(WINDOW_SERVICE);
                 overlayRoot=new LinearLayout(this);
@@ -70,7 +72,22 @@ public class CouponService extends AccessibilityService {
                 overlayTv.setTextColor(Color.WHITE);
                 overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
                 overlayTv.setGravity(Gravity.CENTER);
-                overlayRoot.addView(overlayTv);
+                LinearLayout topRow=new LinearLayout(this);
+                topRow.setOrientation(LinearLayout.HORIZONTAL);
+                topRow.setGravity(Gravity.CENTER_VERTICAL);
+                topRow.addView(overlayTv);
+                TextView closeTv=new TextView(this);
+                closeTv.setText(" ✕");
+                closeTv.setTextColor(Color.WHITE);
+                closeTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
+                closeTv.setPadding(16,0,4,0);
+                closeTv.setOnClickListener(v->{
+                    overlayDismissed=true;
+                    try{wm.removeView(overlayRoot);}catch(Exception ignored){}
+                    overlayShown=false;
+                });
+                topRow.addView(closeTv);
+                overlayRoot.addView(topRow);
                 overlayControls=new LinearLayout(this);
                 overlayControls.setOrientation(LinearLayout.HORIZONTAL);
                 overlayControls.setGravity(Gravity.CENTER);
