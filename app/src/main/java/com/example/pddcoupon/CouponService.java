@@ -27,10 +27,10 @@ public class CouponService extends AccessibilityService {
 
     protected void onServiceConnected() {
         super.onServiceConnected();
-        Prefs.log(this,"服务已开启");
+        Prefs.log(this,"服务已开启");TimeSync.syncAsync();
         createChannel();
         exec = Executors.newSingleThreadScheduledExecutor();
-        exec.scheduleAtFixedRate(this::tick, 0, 200, TimeUnit.MILLISECONDS);
+        exec.scheduleAtFixedRate(this::tick, 0, 50, TimeUnit.MILLISECONDS);
     }
 
     private void createChannel(){
@@ -61,7 +61,7 @@ public class CouponService extends AccessibilityService {
             if(want&&!overlayShown){
                 wm=(WindowManager)getSystemService(WINDOW_SERVICE);
                 overlayTv=new TextView(this);
-                overlayTv.setTextColor(Color.WHITE);overlayTv.setTextSize(13);
+                overlayTv.setTextColor(Color.WHITE);overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",14));overlayTv.setGravity(android.view.Gravity.CENTER);
                 overlayTv.setPadding(36,14,36,14);
                 GradientDrawable bg=new GradientDrawable();
                 bg.setColor(0xE6E02E24);bg.setCornerRadius(60);
@@ -69,15 +69,32 @@ public class CouponService extends AccessibilityService {
                 WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.WRAP_CONTENT,WindowManager.LayoutParams.WRAP_CONTENT,
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                     PixelFormat.TRANSLUCENT);
-                lp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;lp.y=90;
+                lp.gravity=Gravity.TOP|Gravity.START;
+                lp.x=Prefs.get(this).getInt("overlay_x",200);lp.y=Prefs.get(this).getInt("overlay_y",90);
+                final WindowManager.LayoutParams flp=lp;
+                overlayTv.setOnTouchListener(new View.OnTouchListener(){
+                    float dx,dy;int ox,oy;
+                    public boolean onTouch(View v,MotionEvent e){
+                        if(e.getAction()==MotionEvent.ACTION_DOWN){dx=e.getRawX();dy=e.getRawY();ox=flp.x;oy=flp.y;return true;}
+                        if(e.getAction()==MotionEvent.ACTION_MOVE){flp.x=ox+(int)(e.getRawX()-dx);flp.y=oy+(int)(e.getRawY()-dy);
+                            try{wm.updateViewLayout(overlayTv,flp);}catch(Exception ignored){}return true;}
+                        if(e.getAction()==MotionEvent.ACTION_UP){
+                            Prefs.get(CouponService.this).edit().putInt("overlay_x",flp.x).putInt("overlay_y",flp.y).apply();return true;}
+                        return false;
+                    }});
                 try{wm.addView(overlayTv,lp);overlayShown=true;}catch(Exception ignored){}
             }else if(!want&&overlayShown){
                 try{wm.removeView(overlayTv);}catch(Exception ignored){}
                 overlayShown=false;
             }
-            if(overlayShown&&overlayTv!=null)overlayTv.setText("🎟 "+statusText);
+            if(overlayShown&&overlayTv!=null){
+                overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",14));
+                java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("HH:mm:ss.SSS",Locale.CHINA);
+                overlayTv.setText("🎟 "+f.format(new java.util.Date(TimeSync.now()))+"\n"+statusText
+                    +"\n"+TimeSync.source+" 偏差"+TimeSync.offsetMs+"ms");
+            }
         });
     }
 
@@ -85,9 +102,9 @@ public class CouponService extends AccessibilityService {
         try {
             AccessibilityNodeInfo root=getRootInActiveWindow();
             inPdd=root!=null&&"com.xunmeng.pinduoduo".equals(String.valueOf(root.getPackageName()));
-            Calendar c=Calendar.getInstance();
+            Calendar c=Calendar.getInstance();c.setTimeInMillis(TimeSync.now());
             int hour=c.get(Calendar.HOUR_OF_DAY), min=c.get(Calendar.MINUTE), sec=c.get(Calendar.SECOND);
-            long remain=(Slots.nextSlotMillis(c)-System.currentTimeMillis())/1000;
+            long remain=(Slots.nextSlotMillis(c)-TimeSync.now())/1000;
             boolean grabbing=Slots.isSlot(hour,min)&&sec<=12;
             if(!Prefs.enabled(this))statusText="已暂停（设置里开启自动抢券）";
             else if(!inPdd)statusText="等待进入拼多多抢券页";
@@ -101,15 +118,20 @@ public class CouponService extends AccessibilityService {
             int w=getResources().getDisplayMetrics().widthPixels;
             int h=getResources().getDisplayMetrics().heightPixels;
             long nextSlot=Slots.nextSlotMillis(c);
-            if(nextSlot-System.currentTimeMillis()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);}
-            if(nextSlot-System.currentTimeMillis()<=20000){recordButton(w,h);return;}
+            long advance=Prefs.get(this).getInt("advance_ms",500);
+            if(nextSlot-TimeSync.now()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);TimeSync.syncAsync();}
+            if(nextSlot-TimeSync.now()<=20000&&nextSlot-TimeSync.now()>advance){recordButton(w,h);return;}
+            long now=TimeSync.now();
+            // 提前刷新: 到点前 advance 毫秒下拉
+            if(nextSlot-now<=advance&&nextSlot-now>0&&lastPullSlot!=nextSlot){
+                lastPullSlot=nextSlot;pullDown(w,h);
+                Prefs.log(this,"提前"+advance+"ms下拉刷新");vibrate(120);return;
+            }
             if(!grabbing)return;
-            long now=System.currentTimeMillis();
             if(now-lastAction<650)return;
             lastAction=now;
-            long minuteSlot=now/60000L;
-            if(lastPullSlot!=minuteSlot&&sec<=1){
-                lastPullSlot=minuteSlot;pullDown(w,h);
+            if(lastPullSlot!=nextSlot-60000L&&sec<=1&&advance==0){
+                lastPullSlot=nextSlot-60000L;pullDown(w,h);
                 Prefs.log(this,"到点下拉刷新");vibrate(120);return;
             }
             if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮");return;}

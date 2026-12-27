@@ -72,6 +72,31 @@ public class MainActivity extends Activity {
         settings.addView(switchRow("悬浮状态条","在拼多多页面顶部显示倒计时和状态","overlay",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
         settings.addView(switchRow("通知提醒","后台常驻通知显示下一场时间","notify",true));
+        TextView advTitle=text("提前刷新（到点前下拉）",16,0xFF222222,false);
+        advTitle.setPadding(0,dp(14),0,dp(4));settings.addView(advTitle);
+        RadioGroup rg=new RadioGroup(this);rg.setOrientation(RadioGroup.HORIZONTAL);
+        int[] advVals={0,100,300,500,1000,2000};
+        String[] advLabels={"0","0.1秒","0.3秒","0.5秒","1秒","2秒"};
+        int curAdv=Prefs.get(this).getInt("advance_ms",500);
+        for(int i=0;i<advVals.length;i++){
+            RadioButton rb=new RadioButton(this);rb.setText(advLabels[i]);rb.setTextSize(13);
+            rb.setId(advVals[i]);if(advVals[i]==curAdv)rb.setChecked(true);rg.addView(rb);
+        }
+        rg.setOnCheckedChangeListener((g,id)->Prefs.get(this).edit().putInt("advance_ms",id).apply());
+        settings.addView(rg);
+        TextView sizeTitle=text("悬浮窗大小",16,0xFF222222,false);
+        sizeTitle.setPadding(0,dp(14),0,0);settings.addView(sizeTitle);
+        SeekBar sb=new SeekBar(this);sb.setMax(16);
+        sb.setProgress(Prefs.get(this).getInt("overlay_size",14)-12);
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int prog,boolean fromUser){
+                Prefs.get(MainActivity.this).edit().putInt("overlay_size",prog+12).apply();}
+            public void onStartTrackingTouch(SeekBar b){}
+            public void onStopTrackingTouch(SeekBar b){}
+        });
+        settings.addView(sb);
+        TextView hint=text("悬浮窗可直接拖动调整位置，显示平台校准时间（精确到毫秒）",13,0xFF888888,false);
+        settings.addView(hint);
         root.addView(settings);
 
         Button b1=button("① 开启无障碍服务（必须）",0xFFE02E24,Color.WHITE);
@@ -96,7 +121,7 @@ public class MainActivity extends Activity {
         help.addView(text("使用方法",17,0xFF222222,true));
         TextView h=text("1. 开启无障碍服务，允许通知和后台运行\n"
             +"2. 提前用减减卡解锁，停在拼多多抢券页\n"
-            +"3. 页面顶部会出现红色悬浮条显示倒计时\n"
+            +"3. 拼多多页面会出现红色悬浮窗，显示毫秒级平台时间和倒计时，可拖动\n"
             +"4. 到点自动下拉刷新并点击抢券按钮\n\n"
             +"⚠ 自动化可能触发拼多多风控，风险自行承担。",14,0xFF444444,false);
         h.setPadding(0,dp(10),0,0);h.setLineSpacing(dp(4),1f);help.addView(h);
