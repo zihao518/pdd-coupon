@@ -72,6 +72,10 @@ public class CouponService extends AccessibilityService {
                 overlayTv.setTextColor(Color.WHITE);
                 overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
                 overlayTv.setGravity(Gravity.CENTER);
+                overlayTv.setTypeface(android.graphics.Typeface.MONOSPACE);
+                overlayTv.setText("00:00:00.00");
+                overlayTv.measure(0,0);
+                overlayTv.setWidth(overlayTv.getMeasuredWidth());
                 LinearLayout topRow=new LinearLayout(this);
                 topRow.setOrientation(LinearLayout.HORIZONTAL);
                 topRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -96,10 +100,10 @@ public class CouponService extends AccessibilityService {
                 Button plus=new Button(this);plus.setText("＋ 放大");plus.setTextSize(13);
                 minus.setOnClickListener(v->{
                     int sz=Math.max(10,Prefs.get(this).getInt("overlay_size",16)-2);
-                    Prefs.get(this).edit().putInt("overlay_size",sz).apply();overlayTv.setTextSize(sz);});
+                    Prefs.get(this).edit().putInt("overlay_size",sz).apply();overlayTv.setTextSize(sz);overlayTv.setWidth(0);overlayTv.measure(0,0);overlayTv.setWidth(overlayTv.getMeasuredWidth());});
                 plus.setOnClickListener(v->{
                     int sz=Math.min(32,Prefs.get(this).getInt("overlay_size",16)+2);
-                    Prefs.get(this).edit().putInt("overlay_size",sz).apply();overlayTv.setTextSize(sz);});
+                    Prefs.get(this).edit().putInt("overlay_size",sz).apply();overlayTv.setTextSize(sz);overlayTv.setWidth(0);overlayTv.measure(0,0);overlayTv.setWidth(overlayTv.getMeasuredWidth());});
                 overlayControls.addView(minus);overlayControls.addView(plus);
                 overlayRoot.addView(overlayControls);
                 WindowManager.LayoutParams lp=new WindowManager.LayoutParams(
