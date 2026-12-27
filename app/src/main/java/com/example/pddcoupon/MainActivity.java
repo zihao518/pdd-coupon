@@ -120,7 +120,7 @@ public class MainActivity extends Activity {
                 {"com.coloros.safecenter","com.coloros.safecenter.permission.startup.StartupAppListActivity"},
                 {"com.coloros.safecenter","com.coloros.safecenter.startupapp.StartupAppListActivity"},
                 {"com.oplus.safecenter","com.oplus.safecenter.permission.startup.StartupAppListActivity"},
-                {"com.android.settings","com.android.settings.Settings\$AppOpsSummaryActivity"}};
+                {"com.android.settings","com.android.settings.Settings$AppOpsSummaryActivity"}};
             for(String[] a2:acts){try{Intent i=new Intent();i.setComponent(new ComponentName(a2[0],a2[1]));
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);startActivity(i);return;}catch(Exception ignored){}}
             try{Intent i=new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
