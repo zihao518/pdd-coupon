@@ -5,4 +5,4 @@
  android:notificationTimeout="100"
  android:canRetrieveWindowContent="true"
  android:canPerformGestures="true"
- android:packageNames="com.xunmeng.pinduoduo"/>
+ android:description="@string/service_desc"/>
