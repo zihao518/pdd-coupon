@@ -170,9 +170,9 @@ public class MainActivity extends Activity {
         else countdownTv.setText(String.format(Locale.CHINA,"下一场 %02d:%02d",remain/60,remain%60));
         logTv.setText("最近动作："+Prefs.get(this).getString("last_log","暂无"));
     }
-    protected void onResume(){super.onResume();
+    protected void onResume(){super.onResume();UpdateChecker.setResumed(true);
         ticker=new Runnable(){public void run(){refresh();handler.postDelayed(this,500);}};
         handler.post(ticker);
     }
-    protected void onPause(){super.onPause();handler.removeCallbacks(ticker);}
+    protected void onPause(){super.onPause();UpdateChecker.setResumed(false);handler.removeCallbacks(ticker);}
 }
