@@ -81,7 +81,7 @@ public class CouponService extends AccessibilityService {
     private void updateOverlay(){
         mainHandler.post(()->{
             if(!inPdd)overlayDismissed=false;
-            boolean want=Prefs.overlay(this)&&inPdd&&!overlayDismissed;
+            boolean want=Prefs.get(this).getBoolean("enabled",true)&&Prefs.overlay(this)&&inPdd;
             if(want&&!overlayShown){
                 wm=(WindowManager)getSystemService(WINDOW_SERVICE);
                 overlayRoot=new LinearLayout(this);
@@ -107,7 +107,9 @@ public class CouponService extends AccessibilityService {
                 closeTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
                 closeTv.setPadding(16,0,4,0);
                 closeTv.setOnClickListener(v->{
-                    overlayDismissed=true;
+                    // 点X = 关闭抢券开关, 需回App设置里手动开启
+                    Prefs.get(this).edit().putBoolean("enabled",false).apply();
+                    Prefs.log(this,"已点悬浮窗X关闭抢券开关");
                     try{wm.removeView(overlayRoot);}catch(Exception ignored){}
                     overlayShown=false;
                 });

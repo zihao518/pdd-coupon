@@ -11,6 +11,7 @@ import android.widget.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
+    private Switch enabledSwitch;
     private TextView statusTv, countdownTv, logTv;
     private Handler handler = new Handler(Looper.getMainLooper());
     private Runnable ticker;
@@ -40,9 +41,10 @@ public class MainActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(8),0,dp(8));
         LinearLayout col=new LinearLayout(this);col.setOrientation(LinearLayout.VERTICAL);
         col.addView(text(title,16,0xFF222222,false));
-        col.addView(text(sub,13,0xFF888888,false));
+        if(sub!=null&&!sub.isEmpty())col.addView(text(sub,13,0xFF888888,false));
         row.addView(col,new LinearLayout.LayoutParams(0,-2,1));
         Switch sw=new Switch(this);sw.setChecked(Prefs.get(this).getBoolean(key,def));
+        if("enabled".equals(key))enabledSwitch=sw;
         sw.setOnCheckedChangeListener((v,checked)->Prefs.get(this).edit().putBoolean(key,checked).apply());
         row.addView(sw);return row;
     }
@@ -68,7 +70,7 @@ public class MainActivity extends Activity {
 
         LinearLayout settings=card();
         settings.addView(text("设置",17,0xFF222222,true));
-        settings.addView(switchRow("抢券开关","开启自动刷新抢购；关闭只显示悬浮计时器","enabled",true));
+        settings.addView(switchRow("抢券开关","","enabled",true));
         settings.addView(switchRow("悬浮状态条","在拼多多页面顶部显示倒计时和状态","overlay",true));
         settings.addView(switchRow("开抢前1分钟提醒","声音+震动+通知，提醒打开拼多多","remind1min",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
@@ -162,6 +164,10 @@ public class MainActivity extends Activity {
         return s!=null && s.contains(getPackageName());
     }
     private void refresh(){
+        if(enabledSwitch!=null){
+            boolean en=Prefs.get(this).getBoolean("enabled",true);
+            if(enabledSwitch.isChecked()!=en)enabledSwitch.setChecked(en);
+        }
         boolean on=accessibilityOn();
         statusTv.setText(on?"● 服务运行中":"● 服务未开启");
         statusTv.setTextColor(on?0xFF07C160:0xFFE02E24);
