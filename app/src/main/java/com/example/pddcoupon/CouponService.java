@@ -26,6 +26,7 @@ public class CouponService extends AccessibilityService {
     private Handler mainHandler = new Handler(Looper.getMainLooper());
     private long lastNotify = 0;
     private long lastVibrateSlot = -1;
+    private long lastRemindSlot = -1;
 
     protected void onServiceConnected() {
         super.onServiceConnected();
@@ -50,6 +51,26 @@ public class CouponService extends AccessibilityService {
             .setContentTitle("抢券助手运行中")
             .setContentText(text).setContentIntent(pi).setOngoing(true).build();
         ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(1,n);
+    }
+    private void remindSound(){
+        try{
+            android.media.Ringtone r=android.media.RingtoneManager.getRingtone(this,
+                android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+            if(r!=null)r.play();
+            mainHandler.postDelayed(()->{try{
+                android.media.Ringtone r2=android.media.RingtoneManager.getRingtone(this,
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION));
+                if(r2!=null)r2.play();}catch(Exception ignored){}},1200);
+        }catch(Exception ignored){}
+        try{
+            Intent open=new Intent(this,MainActivity.class);
+            PendingIntent pi=PendingIntent.getActivity(this,3,open,PendingIntent.FLAG_IMMUTABLE);
+            Notification n=new Notification.Builder(this,"keep")
+                .setContentTitle("抢券提醒").setContentText("1分钟后开抢，请打开拼多多停在抢券页")
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentIntent(pi).setAutoCancel(true).build();
+            ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(97,n);
+        }catch(Exception ignored){}
     }
     private void vibrate(long ms){
         if(!Prefs.vibrate(this))return;
@@ -163,6 +184,10 @@ public class CouponService extends AccessibilityService {
             int h=getResources().getDisplayMetrics().heightPixels;
             long nextSlot=Slots.nextSlotMillis(c);
             long advance=Prefs.get(this).getInt("advance_ms",500);
+            if(Prefs.get(this).getBoolean("remind1min",true)&&nextSlot-TimeSync.now()<=60000&&nextSlot-TimeSync.now()>50000&&lastRemindSlot!=nextSlot){
+                lastRemindSlot=nextSlot;remindSound();vibrate(400);
+                Prefs.log(this,"开抢前1分钟提醒");
+            }
             if(nextSlot-TimeSync.now()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);TimeSync.syncAsync();}
             if(nextSlot-TimeSync.now()<=20000&&nextSlot-TimeSync.now()>advance){recordButton(w,h);return;}
             long now=TimeSync.now();
