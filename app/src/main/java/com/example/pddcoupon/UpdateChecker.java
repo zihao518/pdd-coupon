@@ -16,11 +16,18 @@ public class UpdateChecker {
     public static void check(Activity act, boolean manual){
         new Thread(()->{
             try{
-                HttpURLConnection c=(HttpURLConnection)new URL(API).openConnection();
-                c.setConnectTimeout(10000);c.setReadTimeout(10000);
-                c.setRequestProperty("Accept","application/vnd.github+json");
-                c.setRequestProperty("User-Agent","pdd-coupon");
-                BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream()));
+                BufferedReader r=null;Exception lastErr=null;
+                for(String prefix:PROXIES){
+                    try{
+                        HttpURLConnection c=(HttpURLConnection)new URL(prefix+API).openConnection();
+                        c.setConnectTimeout(8000);c.setReadTimeout(10000);
+                        c.setRequestProperty("Accept","application/vnd.github+json");
+                        c.setRequestProperty("User-Agent","pdd-coupon");
+                        if(c.getResponseCode()>=400)throw new java.io.IOException("HTTP "+c.getResponseCode());
+                        r=new BufferedReader(new InputStreamReader(c.getInputStream()));break;
+                    }catch(Exception e){lastErr=e;}
+                }
+                if(r==null)throw lastErr!=null?lastErr:new java.io.IOException("check failed");
                 StringBuilder sb=new StringBuilder();String line;
                 while((line=r.readLine())!=null)sb.append(line);
                 JSONObject j=new JSONObject(sb.toString());
