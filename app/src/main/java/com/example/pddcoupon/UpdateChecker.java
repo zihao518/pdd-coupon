@@ -13,9 +13,16 @@ import org.json.*;
 public class UpdateChecker {
     private static volatile boolean checking=false;
     private static volatile boolean dialogShowing=false;
+    private static volatile boolean resumed=false;
+    private static AlertDialog currentDialog=null;
+    private static String cachedTag=null,cachedNotes=null,cachedUrl=null,cachedName=null,cachedCur=null;
+    public static void setResumed(boolean r){resumed=r;}
     private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
     private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
     public static void check(Activity act, boolean manual){
+        if(manual&&cachedTag!=null&&compare(cachedTag,cachedCur)>0){
+            showDialog(act,cachedCur,cachedTag,cachedNotes,cachedUrl,cachedName);return;
+        }
         if(checking||dialogShowing)return;
         checking=true;
         new Thread(()->{
@@ -49,7 +56,9 @@ public class UpdateChecker {
                 checking=false;
                 if(apkUrl!=null && compare(tag,cur)>0){
                     String url=apkUrl,name=apkName;
-                    act.runOnUiThread(()->{if(!act.isFinishing()&&!act.isDestroyed())showDialog(act,cur,tag,notes,url,name);});
+                    cachedTag=tag;cachedNotes=notes;cachedUrl=url;cachedName=name;cachedCur=cur;
+                    act.runOnUiThread(()->{if(resumed&&!act.isFinishing()&&!act.isDestroyed())
+                        showDialog(act,cur,tag,notes,url,name);});
                 }else if(manual){
                     act.runOnUiThread(()->Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show());
                 }
@@ -86,14 +95,21 @@ public class UpdateChecker {
             nt.setText(clean);nt.setTextSize(14);nt.setTextColor(0xFF666666);
             nt.setPadding(0,pad/2,0,0);root.addView(nt);
         }
+        if(currentDialog!=null&&currentDialog.isShowing())return;
         dialogShowing=true;
         AlertDialog dlg=new AlertDialog.Builder(act).setView(root)
             .setPositiveButton("下载安装",(d,w)->download(act,url,name))
             .setNegativeButton("稍后再说",null)
-            .setOnDismissListener(d->dialogShowing=false)
+            .setCancelable(false)
+            .setOnDismissListener(d->{dialogShowing=false;currentDialog=null;})
             .create();
         dlg.setCanceledOnTouchOutside(false);
-        dlg.show();
+        currentDialog=dlg;
+        // 延迟到界面稳定后再弹, 避免Activity重建/焦点切换把弹窗顶掉
+        act.getWindow().getDecorView().postDelayed(()->{
+            if(resumed&&!act.isFinishing()&&!act.isDestroyed()&&!dlg.isShowing())dlg.show();
+            else{dialogShowing=false;currentDialog=null;}
+        },350);
     }
     private static void download(Activity act,String url,String name){
         Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
