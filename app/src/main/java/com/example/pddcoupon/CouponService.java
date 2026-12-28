@@ -89,7 +89,7 @@ public class CouponService extends AccessibilityService {
                 GradientDrawable bg=new GradientDrawable();
                 bg.setColor(0xE6E02E24);bg.setCornerRadius(40);
                 overlayRoot.setBackground(bg);
-                overlayRoot.setPadding(30,10,30,10);
+                overlayRoot.setPadding(26,10,20,10);
                 overlayTv=new TextView(this);
                 overlayTv.setTextColor(Color.WHITE);
                 overlayTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
@@ -102,10 +102,10 @@ public class CouponService extends AccessibilityService {
                 topRow.setGravity(Gravity.CENTER_VERTICAL);
                 topRow.addView(overlayTv);
                 TextView closeTv=new TextView(this);
-                closeTv.setText(" ✕");
+                closeTv.setText("✕");
                 closeTv.setTextColor(Color.WHITE);
                 closeTv.setTextSize(Prefs.get(this).getInt("overlay_size",16));
-                closeTv.setPadding(16,0,4,0);
+                closeTv.setPadding(6,0,0,0);
                 closeTv.setOnClickListener(v->{
                     // 点X = 关闭抢券开关, 需回App设置里手动开启
                     Prefs.get(this).edit().putBoolean("enabled",false).apply();
