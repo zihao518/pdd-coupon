@@ -36,7 +36,10 @@ public class ShizukuHelper {
             String next=(cur==null||cur.isEmpty())?svc:(cur.contains(svc)?cur:cur+":"+svc);
             String cmd="settings put secure enabled_accessibility_services "+next
                       +" && settings put secure accessibility_enabled 1";
-            Process p=Shizuku.newProcess(new String[]{"sh","-c",cmd},null,null);
+            java.lang.reflect.Method m=Shizuku.class.getDeclaredMethod(
+                "newProcess",String[].class,String[].class,String.class);
+            m.setAccessible(true);
+            Process p=(Process)m.invoke(null,new String[]{"sh","-c",cmd},null,null);
             p.waitFor();
             return true;
         }catch(Exception e){return false;}
