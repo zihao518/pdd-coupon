@@ -14,6 +14,7 @@ import java.util.concurrent.*;
 public class CouponService extends AccessibilityService {
     private ScheduledExecutorService exec;
     private volatile long lastAction = 0;
+    private long clickSlot=0;private int clickCount=0;
     private volatile int btnX = -1, btnY = -1;
     private volatile long lastPullSlot = -1;
     private volatile boolean inPdd = false;
@@ -171,16 +172,19 @@ public class CouponService extends AccessibilityService {
                 Prefs.log(this,"提前"+advance+"ms下拉刷新");vibrate(120);return;
             }
             if(!grabbing)return;
-            if(now-lastAction<650)return;
-            lastAction=now;
+            long slotStart=now-(sec*1000L+c.get(Calendar.MILLISECOND));
+            if(clickSlot!=slotStart){clickSlot=slotStart;clickCount=0;}
+            if(clickCount>=2)return;
+            if(now-lastAction<800)return;
+            lastAction=now;clickCount++;
             if(lastPullSlot!=nextSlot-60000L&&sec<=1&&advance==0){
                 lastPullSlot=nextSlot-60000L;pullDown(w,h);
                 Prefs.log(this,"到点下拉刷新");vibrate(120);return;
             }
-            if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮");return;}
+            if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮（第"+clickCount+"/2次）");return;}
             int x=btnX>0?btnX:(int)(w*0.80f);
             int y=btnY>0?btnY:(int)(h*0.235f);
-            tap(x,y);Prefs.log(this,"已点击记录位置 ("+x+","+y+")");
+            tap(x,y);Prefs.log(this,"已点击记录位置（第"+clickCount+"/2次）");
         } catch(Exception ignored){}
     }
 
