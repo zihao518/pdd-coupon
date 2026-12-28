@@ -14,6 +14,7 @@ import java.util.concurrent.*;
 public class CouponService extends AccessibilityService {
     private ScheduledExecutorService exec;
     private volatile long lastAction = 0;
+    private long clickSlot=0;private int clickCount=0;
     private volatile int btnX = -1, btnY = -1;
     private volatile long lastPullSlot = -1;
     private volatile boolean inPdd = false;
