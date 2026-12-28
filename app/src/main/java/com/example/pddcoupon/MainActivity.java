@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
 
         LinearLayout settings=card();
         settings.addView(text("设置",17,0xFF222222,true));
-        settings.addView(switchRow("抢券开关","","enabled",true));
+        settings.addView(switchRow("抢券开关","开启自动刷新抢购","enabled",true));
         settings.addView(switchRow("悬浮状态条","在拼多多页面顶部显示倒计时和状态","overlay",true));
         settings.addView(switchRow("开抢前1分钟提醒","声音+震动+通知，提醒打开拼多多","remind1min",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
