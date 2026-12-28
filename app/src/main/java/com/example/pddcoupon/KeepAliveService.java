@@ -9,6 +9,10 @@ public class KeepAliveService extends Service {
         String s=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         boolean on=s!=null&&s.contains(getPackageName());
         NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        if(!on&&ShizukuHelper.reenableAccessibility(KeepAliveService.this)){
+            Prefs.log(KeepAliveService.this,"无障碍被关, 已通过Shizuku自动恢复");
+            on=true;
+        }
         if(!on){
             Intent i=new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             PendingIntent pi=PendingIntent.getActivity(KeepAliveService.this,2,i,PendingIntent.FLAG_IMMUTABLE);

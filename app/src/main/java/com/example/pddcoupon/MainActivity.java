@@ -122,6 +122,15 @@ public class MainActivity extends Activity {
             else Toast.makeText(this,"未检测到拼多多",Toast.LENGTH_SHORT).show();
         });
         root.addView(b3);
+        Button b4=button("④ Shizuku/MonetSU 授权（无障碍被关自动恢复）",Color.WHITE,0xFF222222);
+        b4.setOnClickListener(v->{
+            if(!ShizukuHelper.binderAlive())
+                Toast.makeText(this,"未检测到 Shizuku/MonetSU 服务，请先在 MonetSU 里启动服务",Toast.LENGTH_LONG).show();
+            else if(ShizukuHelper.granted())
+                Toast.makeText(this,"已授权，无障碍被系统关闭时会自动恢复",Toast.LENGTH_SHORT).show();
+            else ShizukuHelper.request(1001);
+        });
+        root.addView(b4);
 
         LinearLayout help=card();
         help.addView(text("使用方法",17,0xFF222222,true));
