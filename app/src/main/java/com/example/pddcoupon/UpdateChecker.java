@@ -63,10 +63,24 @@ public class UpdateChecker {
         return 0;
     }
     private static void showDialog(Activity act,String cur,String tag,String notes,String url,String name){
-        String msg="当前版本 v"+cur+"，最新版本 v"+tag;
-        if(notes!=null&&!notes.trim().isEmpty())msg+="\n\n"+notes.trim();
-        new AlertDialog.Builder(act).setTitle("发现新版本")
-            .setMessage(msg)
+        android.widget.LinearLayout root=new android.widget.LinearLayout(act);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad=(int)(24*act.getResources().getDisplayMetrics().density);
+        root.setPadding(pad,pad,pad,pad/2);
+        android.widget.TextView title=new android.widget.TextView(act);
+        title.setText("发现新版本");title.setTextSize(20);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFF222222);root.addView(title);
+        android.widget.TextView ver=new android.widget.TextView(act);
+        ver.setText("v"+cur+"  →  v"+tag);ver.setTextSize(16);
+        ver.setTextColor(0xFFE02E24);ver.setPadding(0,pad/2,0,0);root.addView(ver);
+        String clean=notes==null?"":notes.replaceAll("https?://\\S+","").replace("**Full Changelog**:","").replace("**","").trim();
+        if(!clean.isEmpty()){
+            android.widget.TextView nt=new android.widget.TextView(act);
+            nt.setText(clean);nt.setTextSize(14);nt.setTextColor(0xFF666666);
+            nt.setPadding(0,pad/2,0,0);root.addView(nt);
+        }
+        new AlertDialog.Builder(act).setView(root)
             .setPositiveButton("下载安装",(d,w)->download(act,url,name))
             .setNegativeButton("稍后再说",null).show();
     }
