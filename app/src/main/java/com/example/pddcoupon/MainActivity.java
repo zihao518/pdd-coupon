@@ -108,21 +108,14 @@ public class MainActivity extends Activity {
         Button b1=button("① 开启无障碍服务（必须）",0xFFE02E24,Color.WHITE);
         b1.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         root.addView(b1);
-        Button b2=button("② 允许后台运行（电池优化白名单）",Color.WHITE,0xFF222222);
+        Button b2=button("② 允许后台运行（电池优化白名单）",0xFFE02E24,Color.WHITE);
         b2.setOnClickListener(v->{
             try{Intent i=new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                 Uri.parse("package:"+getPackageName()));startActivity(i);}
             catch(Exception e){startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));}
         });
         root.addView(b2);
-        Button b3=button("③ 打开拼多多",0xFF07C160,Color.WHITE);
-        b3.setOnClickListener(v->{
-            Intent i=getPackageManager().getLaunchIntentForPackage("com.xunmeng.pinduoduo");
-            if(i!=null)startActivity(i);
-            else Toast.makeText(this,"未检测到拼多多",Toast.LENGTH_SHORT).show();
-        });
-        root.addView(b3);
-        Button b4=button("④ Shizuku/MonetSU 授权（无障碍被关自动恢复）",Color.WHITE,0xFF222222);
+        Button b4=button("③ Shizuku/MonetSU 授权",0xFFE02E24,Color.WHITE);
         b4.setOnClickListener(v->{
             if(!ShizukuHelper.binderAlive())
                 Toast.makeText(this,"未检测到 Shizuku/MonetSU 服务，请先在 MonetSU 里启动服务",Toast.LENGTH_LONG).show();
@@ -131,6 +124,13 @@ public class MainActivity extends Activity {
             else ShizukuHelper.request(1001);
         });
         root.addView(b4);
+        Button b3=button("④ 打开拼多多",0xFF07C160,Color.WHITE);
+        b3.setOnClickListener(v->{
+            Intent i=getPackageManager().getLaunchIntentForPackage("com.xunmeng.pinduoduo");
+            if(i!=null)startActivity(i);
+            else Toast.makeText(this,"未检测到拼多多",Toast.LENGTH_SHORT).show();
+        });
+        root.addView(b3);
 
         LinearLayout help=card();
         help.addView(text("使用方法",17,0xFF222222,true));
