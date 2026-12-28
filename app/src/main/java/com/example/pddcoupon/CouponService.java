@@ -178,16 +178,18 @@ public class CouponService extends AccessibilityService {
             else statusText=String.format(Locale.CHINA,"下一场 %02d:%02d · 已就绪",remain/60,remain%60);
             updateOverlay();
             notifyStatus(statusText);
+            long ns=Slots.nextSlotMillis(c);
+            if(Prefs.get(this).getBoolean("remind1min",true)&&ns-TimeSync.now()<=60000&&ns-TimeSync.now()>50000&&lastRemindSlot!=ns){
+                lastRemindSlot=ns;remindSound();vibrate(400);
+                Prefs.log(this,"开抢前1分钟提醒");
+            }
+
             if(!Prefs.enabled(this)||!inPdd)return;
 
             int w=getResources().getDisplayMetrics().widthPixels;
             int h=getResources().getDisplayMetrics().heightPixels;
             long nextSlot=Slots.nextSlotMillis(c);
             long advance=Prefs.get(this).getInt("advance_ms",500);
-            if(Prefs.get(this).getBoolean("remind1min",true)&&nextSlot-TimeSync.now()<=60000&&nextSlot-TimeSync.now()>50000&&lastRemindSlot!=nextSlot){
-                lastRemindSlot=nextSlot;remindSound();vibrate(400);
-                Prefs.log(this,"开抢前1分钟提醒");
-            }
             if(nextSlot-TimeSync.now()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);TimeSync.syncAsync();}
             if(nextSlot-TimeSync.now()<=20000&&nextSlot-TimeSync.now()>advance){recordButton(w,h);return;}
             long now=TimeSync.now();
