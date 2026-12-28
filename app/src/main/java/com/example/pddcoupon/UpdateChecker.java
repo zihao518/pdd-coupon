@@ -69,6 +69,12 @@ public class UpdateChecker {
         }).start();
     }
     private static int compare(String a,String b){
+        // 版本命名重置过渡: 4.x -> 1.0.0 视为新版
+        try{
+            int am=Integer.parseInt(a.split("\\.")[0]);
+            int bm=Integer.parseInt(b.split("\\.")[0]);
+            if(bm>=4&&am==1)return 1;
+        }catch(Exception ignored){}
         String[] x=a.split("\\."),y=b.split("\\.");
         for(int i=0;i<Math.max(x.length,y.length);i++){
             int xi=i<x.length?Integer.parseInt(x[i]):0;
