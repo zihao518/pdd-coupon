@@ -11,9 +11,13 @@ import java.net.*;
 import org.json.*;
 
 public class UpdateChecker {
+    private static volatile boolean checking=false;
+    private static volatile boolean dialogShowing=false;
     private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
     private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
     public static void check(Activity act, boolean manual){
+        if(checking||dialogShowing)return;
+        checking=true;
         new Thread(()->{
             try{
                 BufferedReader r=null;Exception lastErr=null;
@@ -42,13 +46,15 @@ public class UpdateChecker {
                     }
                 }
                 String cur=act.getPackageManager().getPackageInfo(act.getPackageName(),0).versionName;
+                checking=false;
                 if(apkUrl!=null && compare(tag,cur)>0){
                     String url=apkUrl,name=apkName;
-                    act.runOnUiThread(()->showDialog(act,cur,tag,notes,url,name));
+                    act.runOnUiThread(()->{if(!act.isFinishing()&&!act.isDestroyed())showDialog(act,cur,tag,notes,url,name);});
                 }else if(manual){
                     act.runOnUiThread(()->Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show());
                 }
             }catch(Exception e){
+                checking=false;
                 if(manual)act.runOnUiThread(()->Toast.makeText(act,"检查更新失败："+e.getMessage(),Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -80,9 +86,14 @@ public class UpdateChecker {
             nt.setText(clean);nt.setTextSize(14);nt.setTextColor(0xFF666666);
             nt.setPadding(0,pad/2,0,0);root.addView(nt);
         }
-        new AlertDialog.Builder(act).setView(root)
+        dialogShowing=true;
+        AlertDialog dlg=new AlertDialog.Builder(act).setView(root)
             .setPositiveButton("下载安装",(d,w)->download(act,url,name))
-            .setNegativeButton("稍后再说",null).show();
+            .setNegativeButton("稍后再说",null)
+            .setOnDismissListener(d->dialogShowing=false)
+            .create();
+        dlg.setCanceledOnTouchOutside(false);
+        dlg.show();
     }
     private static void download(Activity act,String url,String name){
         Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
