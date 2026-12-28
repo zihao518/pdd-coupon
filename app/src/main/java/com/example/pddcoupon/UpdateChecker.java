@@ -77,11 +77,16 @@ public class UpdateChecker {
         }
         return 0;
     }
+    private static android.view.View overlayView=null;
     private static void showDialog(Activity act,String cur,String tag,String notes,String url,String name){
+        if(overlayView!=null)return;
+        float d=act.getResources().getDisplayMetrics().density;
+        int pad=(int)(24*d);
         android.widget.LinearLayout root=new android.widget.LinearLayout(act);
         root.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int pad=(int)(24*act.getResources().getDisplayMetrics().density);
         root.setPadding(pad,pad,pad,pad/2);
+        android.graphics.drawable.GradientDrawable bg=new android.graphics.drawable.GradientDrawable();
+        bg.setColor(0xFFFFFFFF);bg.setCornerRadius(16*d);root.setBackground(bg);
         android.widget.TextView title=new android.widget.TextView(act);
         title.setText("发现新版本");title.setTextSize(20);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -95,21 +100,37 @@ public class UpdateChecker {
             nt.setText(clean);nt.setTextSize(14);nt.setTextColor(0xFF666666);
             nt.setPadding(0,pad/2,0,0);root.addView(nt);
         }
-        if(currentDialog!=null&&currentDialog.isShowing())return;
-        dialogShowing=true;
-        AlertDialog dlg=new AlertDialog.Builder(act).setView(root)
-            .setPositiveButton("下载安装",(d,w)->download(act,url,name))
-            .setNegativeButton("稍后再说",null)
-            .setCancelable(false)
-            .setOnDismissListener(d->{dialogShowing=false;currentDialog=null;})
-            .create();
-        dlg.setCanceledOnTouchOutside(false);
-        currentDialog=dlg;
-        // 延迟到界面稳定后再弹, 避免Activity重建/焦点切换把弹窗顶掉
-        act.getWindow().getDecorView().postDelayed(()->{
-            if(resumed&&!act.isFinishing()&&!act.isDestroyed()&&!dlg.isShowing())dlg.show();
-            else{dialogShowing=false;currentDialog=null;}
-        },350);
+        android.widget.LinearLayout btnRow=new android.widget.LinearLayout(act);
+        btnRow.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        btnRow.setGravity(android.view.Gravity.END);
+        btnRow.setPadding(0,pad,0,0);
+        android.widget.Button later=new android.widget.Button(act);
+        later.setText("稍后再说");later.setTextColor(0xFF666666);
+        later.setBackgroundColor(0x00000000);
+        android.widget.Button ok=new android.widget.Button(act);
+        ok.setText("下载安装");ok.setTextColor(0xFFE02E24);
+        ok.setBackgroundColor(0x00000000);
+        ok.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        btnRow.addView(later);btnRow.addView(ok);root.addView(btnRow);
+        android.widget.FrameLayout mask=new android.widget.FrameLayout(act);
+        mask.setBackgroundColor(0x99000000);
+        mask.setClickable(true);
+        android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(
+            (int)(act.getResources().getDisplayMetrics().widthPixels*0.86),
+            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity=android.view.Gravity.CENTER;
+        mask.addView(root,lp);
+        android.view.ViewGroup decor=(android.view.ViewGroup)act.getWindow().getDecorView();
+        overlayView=mask;dialogShowing=true;
+        Runnable dismiss=()->{try{decor.removeView(mask);}catch(Exception ignored){}
+            overlayView=null;dialogShowing=false;};
+        later.setOnClickListener(v->dismiss.run());
+        ok.setOnClickListener(v->{dismiss.run();download(act,url,name);});
+        decor.postDelayed(()->{
+            if(!act.isFinishing()&&!act.isDestroyed()&&overlayView==mask)
+                decor.addView(mask,new android.view.ViewGroup.LayoutParams(-1,-1));
+            else{overlayView=null;dialogShowing=false;}
+        },200);
     }
     private static void download(Activity act,String url,String name){
         Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
