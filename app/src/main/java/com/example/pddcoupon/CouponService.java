@@ -181,7 +181,7 @@ public class CouponService extends AccessibilityService {
             updateOverlay();
             notifyStatus(statusText);
             long ns=Slots.nextSlotMillis(c);
-            if(Prefs.get(this).getBoolean("remind1min",true)&&ns-TimeSync.now()<=60000&&ns-TimeSync.now()>50000&&lastRemindSlot!=ns){
+            if(Prefs.enabled(this)&&Prefs.get(this).getBoolean("remind1min",true)&&ns-TimeSync.now()<=60000&&ns-TimeSync.now()>50000&&lastRemindSlot!=ns){
                 lastRemindSlot=ns;remindSound();vibrate(400);
                 Prefs.log(this,"开抢前1分钟提醒");
             }

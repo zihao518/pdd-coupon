@@ -24,7 +24,7 @@ public class KeepAliveService extends Service {
             nm.notify(99,n);
         }else nm.cancel(99);
         try{
-            if(Prefs.get(KeepAliveService.this).getBoolean("remind1min",true)){
+            if(Prefs.enabled(KeepAliveService.this)&&Prefs.get(KeepAliveService.this).getBoolean("remind1min",true)){
                 java.util.Calendar cal=java.util.Calendar.getInstance();
                 cal.setTimeInMillis(TimeSync.now());
                 long ns=Slots.nextSlotMillis(cal);
