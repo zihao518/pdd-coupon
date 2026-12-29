@@ -52,6 +52,31 @@ public class UpdateChecker {
                         apkUrl=a.getString("browser_download_url");apkName=a.getString("name");break;
                     }
                 }
+                // 版本升级简介: 从 README 更新记录取该版本段落
+                try{
+                    String readme=null;
+                    for(String prefix:PROXIES){
+                        try{
+                            HttpURLConnection c2=(HttpURLConnection)new URL(prefix+"https://raw.githubusercontent.com/zihao518/pdd-coupon/main/README.md").openConnection();
+                            c2.setConnectTimeout(8000);c2.setReadTimeout(10000);
+                            c2.setRequestProperty("User-Agent","pdd-coupon");
+                            if(c2.getResponseCode()>=400)continue;
+                            BufferedReader r2=new BufferedReader(new InputStreamReader(c2.getInputStream(),"UTF-8"));
+                            StringBuilder sb2=new StringBuilder();String l2;
+                            while((l2=r2.readLine())!=null)sb2.append(l2).append("\n");
+                            readme=sb2.toString();break;
+                        }catch(Exception ignored){}
+                    }
+                    if(readme!=null){
+                        String marker="### v"+tag;
+                        int i=readme.indexOf(marker);
+                        if(i>=0){
+                            int j=readme.indexOf("\n### v",i+marker.length());
+                            String section=readme.substring(i+marker.length(),j>0?j:readme.length()).trim();
+                            if(!section.isEmpty())notes="本次更新：\n"+section;
+                        }
+                    }
+                }catch(Exception ignored){}
                 String cur=act.getPackageManager().getPackageInfo(act.getPackageName(),0).versionName;
                 checking=false;
                 if(apkUrl!=null && compare(tag,cur)>0){
