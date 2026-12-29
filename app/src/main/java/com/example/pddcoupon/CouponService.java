@@ -202,23 +202,52 @@ public class CouponService extends AccessibilityService {
             }
             if(!grabbing)return;
             long slotStart=now-(sec*1000L+c.get(Calendar.MILLISECOND));
-            // 点击次数持久化: 服务重启/无障碍重连/校时跳变都不能重置, 每场最多2次
-            long savedSlot=Prefs.get(this).getLong("click_slot",0);
-            int savedCount=Prefs.get(this).getInt("click_count",0);
-            if(savedSlot!=slotStart){savedSlot=slotStart;savedCount=0;
-                Prefs.get(this).edit().putLong("click_slot",savedSlot).putInt("click_count",0).apply();}
-            clickSlot=savedSlot;clickCount=savedCount;
-            if(clickCount>=2)return;
-            if(now-lastAction<800)return;
-            lastAction=now;clickCount++;Prefs.get(this).edit().putLong("click_slot",slotStart).putInt("click_count",clickCount).apply();
-            if(lastPullSlot!=nextSlot-60000L&&sec<=1&&advance==0){
-                lastPullSlot=nextSlot-60000L;pullDown(w,h);
-                Prefs.log(this,"到点下拉刷新");vibrate(120);return;
+            // 新逻辑: 下拉刷新后等按钮文字出现再连点, 200ms间隔, 2秒窗口, 抢到或超时停
+            // 状态持久化: 服务重启/无障碍重连/校时跳变都不能重置本场进度
+            android.content.SharedPreferences sp=Prefs.get(this);
+            if(sp.getLong("click_slot",0)!=slotStart){
+                sp.edit().putLong("click_slot",slotStart).putInt("click_count",0)
+                  .putLong("click_deadline",0).putBoolean("click_done",false).apply();
             }
-            if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮（第"+clickCount+"/2次）");return;}
-            int x=btnX>0?btnX:(int)(w*0.80f);
-            int y=btnY>0?btnY:(int)(h*0.235f);
-            tap(x,y);Prefs.log(this,"已点击记录位置（第"+clickCount+"/2次）");
+            if(sp.getBoolean("click_done",false))return;
+            if(hasSuccessButton(h)){
+                sp.edit().putBoolean("click_done",true).apply();
+                Prefs.log(this,"已抢到（按钮已变化），停止点击");vibrate(300);return;
+            }
+            long deadline=sp.getLong("click_deadline",0);
+            int count=sp.getInt("click_count",0);
+            if(deadline==0){
+                if(findGrabButton(h)!=null){
+                    deadline=now+2000;
+                    sp.edit().putLong("click_deadline",deadline).apply();
+                    Prefs.log(this,"按钮已出现，开始连点（200ms间隔，2秒窗口）");
+                }else if(now-slotStart>=1000){
+                    // 按钮1秒未出现: 记录坐标兜底点2下后停
+                    if(count>=2){sp.edit().putBoolean("click_done",true).apply();return;}
+                    if(now-lastAction<200)return;
+                    lastAction=now;count++;
+                    sp.edit().putInt("click_count",count).apply();
+                    int x=btnX>0?btnX:(int)(w*0.80f);
+                    int y=btnY>0?btnY:(int)(h*0.235f);
+                    tap(x,y);Prefs.log(this,"按钮未识别，坐标兜底点击（第"+count+"/2次）");
+                    if(count>=2)sp.edit().putBoolean("click_done",true).apply();
+                    return;
+                }else return; // 等刷新完成、按钮出现
+            }
+            if(now>deadline){
+                sp.edit().putBoolean("click_done",true).apply();
+                Prefs.log(this,"2秒窗口结束，共点击"+count+"次，停止");return;
+            }
+            if(now-lastAction<200)return;
+            int[] btn=findGrabButton(h);
+            lastAction=now;count++;
+            sp.edit().putInt("click_count",count).apply();
+            if(btn!=null){tap(btn[0],btn[1]);Prefs.log(this,"连点抢券按钮（第"+count+"次）");}
+            else{
+                int x=btnX>0?btnX:(int)(w*0.80f);
+                int y=btnY>0?btnY:(int)(h*0.235f);
+                tap(x,y);Prefs.log(this,"连点记录位置（第"+count+"次）");
+            }
         } catch(Exception ignored){}
     }
 
@@ -233,6 +262,29 @@ public class CouponService extends AccessibilityService {
                 statusText="已记录按钮位置，等待开抢";
             }
         }
+    }
+    private int[] findGrabButton(int h){
+        AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)return null;
+        for(String kw:new String[]{"立即抢","马上抢","立即领取","去抢券","开抢"}){
+            for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(kw)){
+                if(n.getText()==null||!kw.equals(n.getText().toString().trim()))continue;
+                Rect r=new Rect();n.getBoundsInScreen(r);
+                if(r.centerY()>h*0.40f)continue;
+                return new int[]{r.centerX(),r.centerY()};
+            }
+        }
+        return null;
+    }
+    private boolean hasSuccessButton(int h){
+        AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)return false;
+        for(String kw:new String[]{"已领取","去使用","已抢到"}){
+            for(AccessibilityNodeInfo n:root.findAccessibilityNodeInfosByText(kw)){
+                if(n.getText()==null||!kw.equals(n.getText().toString().trim()))continue;
+                Rect r=new Rect();n.getBoundsInScreen(r);
+                if(r.centerY()<=h*0.40f)return true;
+            }
+        }
+        return false;
     }
     private boolean clickExactButton(int w,int h){
         AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null)return false;
