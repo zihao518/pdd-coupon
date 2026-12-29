@@ -71,8 +71,8 @@ public class UpdateChecker {
                         String marker="### v"+tag;
                         int i=readme.indexOf(marker);
                         if(i>=0){
-                            int j=readme.indexOf("\n### v",i+marker.length());
-                            String section=readme.substring(i+marker.length(),j>0?j:readme.length()).trim();
+                            int jj=readme.indexOf("\n### v",i+marker.length());
+                            String section=readme.substring(i+marker.length(),jj>0?jj:readme.length()).trim();
                             if(!section.isEmpty())notes="本次更新：\n"+section;
                         }
                     }
