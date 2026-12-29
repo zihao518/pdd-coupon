@@ -207,9 +207,13 @@ public class CouponService extends AccessibilityService {
             android.content.SharedPreferences sp=Prefs.get(this);
             if(sp.getLong("click_slot",0)!=slotStart){
                 sp.edit().putLong("click_slot",slotStart).putInt("click_count",0)
-                  .putLong("click_deadline",0).putBoolean("click_done",false).apply();
+                  .putLong("click_deadline",0).putBoolean("click_done",false).putBoolean("second_pull",false).apply();
             }
             if(sp.getBoolean("click_done",false))return;
+            if(now-slotStart>3000||sp.getInt("click_count",0)>=10){
+                sp.edit().putBoolean("click_done",true).apply();
+                Prefs.log(this,"本场结束（硬上限/3秒截止），共点击"+sp.getInt("click_count",0)+"次");return;
+            }
             if(hasSuccessButton(h)){
                 sp.edit().putBoolean("click_done",true).apply();
                 Prefs.log(this,"已抢到（按钮已变化），停止点击");vibrate(300);return;
@@ -221,6 +225,9 @@ public class CouponService extends AccessibilityService {
                     deadline=now+2000;
                     sp.edit().putLong("click_deadline",deadline).apply();
                     Prefs.log(this,"按钮已出现，开始连点（200ms间隔，2秒窗口）");
+                }else if(now-slotStart>=250&&!sp.getBoolean("second_pull",false)){
+                    sp.edit().putBoolean("second_pull",true).apply();
+                    pullDown(w,h);Prefs.log(this,"按钮未出现，补拉刷新一次");return;
                 }else if(now-slotStart>=1000){
                     // 按钮1秒未出现: 记录坐标兜底点2下后停
                     if(count>=2){sp.edit().putBoolean("click_done",true).apply();return;}
