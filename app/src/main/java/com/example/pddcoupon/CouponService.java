@@ -202,10 +202,15 @@ public class CouponService extends AccessibilityService {
             }
             if(!grabbing)return;
             long slotStart=now-(sec*1000L+c.get(Calendar.MILLISECOND));
-            if(clickSlot!=slotStart){clickSlot=slotStart;clickCount=0;}
+            // 点击次数持久化: 服务重启/无障碍重连/校时跳变都不能重置, 每场最多2次
+            long savedSlot=Prefs.get(this).getLong("click_slot",0);
+            int savedCount=Prefs.get(this).getInt("click_count",0);
+            if(savedSlot!=slotStart){savedSlot=slotStart;savedCount=0;
+                Prefs.get(this).edit().putLong("click_slot",savedSlot).putInt("click_count",0).apply();}
+            clickSlot=savedSlot;clickCount=savedCount;
             if(clickCount>=2)return;
             if(now-lastAction<800)return;
-            lastAction=now;clickCount++;
+            lastAction=now;clickCount++;Prefs.get(this).edit().putLong("click_slot",slotStart).putInt("click_count",clickCount).apply();
             if(lastPullSlot!=nextSlot-60000L&&sec<=1&&advance==0){
                 lastPullSlot=nextSlot-60000L;pullDown(w,h);
                 Prefs.log(this,"到点下拉刷新");vibrate(120);return;
