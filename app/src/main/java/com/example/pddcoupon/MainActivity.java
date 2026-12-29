@@ -11,7 +11,7 @@ import android.widget.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    private Switch enabledSwitch;
+    private Switch enabledSwitch;private Switch remindSwitch;private Switch vibrateSwitch;
     private TextView statusTv, countdownTv, logTv;
     private Handler handler = new Handler(Looper.getMainLooper());
     private Runnable ticker;
@@ -45,7 +45,17 @@ public class MainActivity extends Activity {
         row.addView(col,new LinearLayout.LayoutParams(0,-2,1));
         Switch sw=new Switch(this);sw.setChecked(Prefs.get(this).getBoolean(key,def));
         if("enabled".equals(key))enabledSwitch=sw;
-        sw.setOnCheckedChangeListener((v,checked)->Prefs.get(this).edit().putBoolean(key,checked).apply());
+        if("remind1min".equals(key))remindSwitch=sw;
+        if("vibrate".equals(key))vibrateSwitch=sw;
+        sw.setOnCheckedChangeListener((v,checked)->{
+            Prefs.get(this).edit().putBoolean(key,checked).apply();
+            if("enabled".equals(key)){
+                // 联动: 抢券开关关 -> 取消1分钟提醒和10秒震动; 开 -> 一并开启
+                Prefs.get(this).edit().putBoolean("remind1min",checked).putBoolean("vibrate",checked).apply();
+                if(remindSwitch!=null&&remindSwitch.isChecked()!=checked)remindSwitch.setChecked(checked);
+                if(vibrateSwitch!=null&&vibrateSwitch.isChecked()!=checked)vibrateSwitch.setChecked(checked);
+            }
+        });
         row.addView(sw);return row;
     }
 
