@@ -1,11 +1,12 @@
 package com.example.pddcoupon;
 import java.util.*;
 public class Slots {
-    // 场次: 0:00 一次; 8:00-19:30 每半小时; 20:00-20:45 每15分钟; 其余无
+    // 场次: 0:00 一次; 8:00-19:30 每半小时; 20:00-20:45 每15分钟; 21:00 一次; 其余无
     public static boolean isSlot(int hour,int min){
         if(hour==0&&min==0)return true;
         if(hour>=8&&hour<20&&(min==0||min==30))return true;
         if(hour==20&&(min==0||min==15||min==30||min==45))return true;
+        if(hour==21&&min==0)return true;
         return false;
     }
     public static long nextSlotMillis(Calendar now){
