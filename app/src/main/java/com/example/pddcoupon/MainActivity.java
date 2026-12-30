@@ -177,6 +177,41 @@ public class MainActivity extends Activity {
         String ver="";try{ver=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){}
         TextView verTv=text("当前版本 v"+ver,14,0xFF666666,false);
         verTv.setPadding(0,dp(8),0,0);about.addView(verTv);
+        LinearLayout updateCard=new LinearLayout(this);
+        updateCard.setOrientation(LinearLayout.VERTICAL);
+        updateCard.setVisibility(View.GONE);
+        GradientDrawable uBg=new GradientDrawable();
+        uBg.setColor(0xFFFFF3E0);uBg.setCornerRadius(dp(12));
+        uBg.setStroke(dp(1),0xFFE02E24);
+        updateCard.setBackground(uBg);
+        updateCard.setPadding(dp(14),dp(12),dp(14),dp(12));
+        LinearLayout.LayoutParams uLp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);
+        uLp.topMargin=dp(10);updateCard.setLayoutParams(uLp);
+        TextView uTitle=text("",16,0xFFE02E24,true);updateCard.addView(uTitle);
+        TextView uNotes=text("",14,0xFF444444,false);
+        uNotes.setPadding(0,dp(6),0,0);updateCard.addView(uNotes);
+        LinearLayout uBtns=new LinearLayout(this);uBtns.setOrientation(LinearLayout.HORIZONTAL);
+        uBtns.setPadding(0,dp(10),0,0);
+        Button uLater=button("稍后再说",0xFFEEEEEE,0xFF666666);
+        Button uOk=button("下载安装",0xFFE02E24,Color.WHITE);
+        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1);
+        half.rightMargin=dp(6);uLater.setLayoutParams(half);
+        LinearLayout.LayoutParams half2=new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1);
+        half2.leftMargin=dp(6);uOk.setLayoutParams(half2);
+        uBtns.addView(uLater);uBtns.addView(uOk);updateCard.addView(uBtns);
+        about.addView(updateCard);
+        uLater.setOnClickListener(v->updateCard.setVisibility(View.GONE));
+        UpdateChecker.listener=(cur,tag,notes,url,name)->{
+            uTitle.setText("发现新版本 v"+cur+" → v"+tag);
+            String clean=notes==null?"":notes.replaceAll("https?://\\S+","")
+                .replace("**Full Changelog**:","").replace("**","").trim();
+            uNotes.setText(clean);
+            uOk.setOnClickListener(v->{updateCard.setVisibility(View.GONE);
+                UpdateChecker.download(MainActivity.this,url,name);});
+            updateCard.setVisibility(View.VISIBLE);
+            Prefs.log(MainActivity.this,"发现新版本 v"+tag+"（页面内显示）");
+        };
         Button bUpdate=button("检查更新",0xFFE02E24,Color.WHITE);
         bUpdate.setOnClickListener(v->{
             if(!bUpdate.isEnabled())return;
