@@ -52,36 +52,14 @@ public class UpdateChecker {
                         apkUrl=a.getString("browser_download_url");apkName=a.getString("name");break;
                     }
                 }
-                // 版本升级简介: 从 README 更新记录取该版本段落
-                try{
-                    String readme=null;
-                    for(String prefix:PROXIES){
-                        try{
-                            HttpURLConnection c2=(HttpURLConnection)new URL(prefix+"https://raw.githubusercontent.com/zihao518/pdd-coupon/main/README.md").openConnection();
-                            c2.setConnectTimeout(8000);c2.setReadTimeout(10000);
-                            c2.setRequestProperty("User-Agent","pdd-coupon");
-                            if(c2.getResponseCode()>=400)continue;
-                            BufferedReader r2=new BufferedReader(new InputStreamReader(c2.getInputStream(),"UTF-8"));
-                            StringBuilder sb2=new StringBuilder();String l2;
-                            while((l2=r2.readLine())!=null)sb2.append(l2).append("\n");
-                            readme=sb2.toString();break;
-                        }catch(Exception ignored){}
-                    }
-                    if(readme!=null){
-                        String marker="### v"+tag;
-                        int i=readme.indexOf(marker);
-                        if(i>=0){
-                            int jj=readme.indexOf("\n### v",i+marker.length());
-                            String section=readme.substring(i+marker.length(),jj>0?jj:readme.length()).trim();
-                            if(!section.isEmpty())notes="本次更新：\n"+section;
-                        }
-                    }
-                }catch(Exception ignored){}
+                // 更新内容: 优先取 README 对应版本记录
+                String changelog=fetchChangelog(tag);
+                if(changelog!=null&&!changelog.isEmpty())notes="本次更新\n"+changelog;
                 String cur=act.getPackageManager().getPackageInfo(act.getPackageName(),0).versionName;
                 checking=false;
                 if(apkUrl!=null && compare(tag,cur)>0){
-                    String url=apkUrl,name=apkName;String finalNotes=notes;
-                    cachedTag=tag;cachedNotes=notes;cachedUrl=url;cachedName=name;cachedCur=cur;
+                    String url=apkUrl,name=apkName,finalNotes=notes;
+                    cachedTag=tag;cachedNotes=finalNotes;cachedUrl=url;cachedName=name;cachedCur=cur;
                     act.runOnUiThread(()->{if(resumed&&!act.isFinishing()&&!act.isDestroyed())
                         showDialog(act,cur,tag,finalNotes,url,name);});
                 }else if(manual){
@@ -109,6 +87,33 @@ public class UpdateChecker {
         return 0;
     }
     private static android.view.View overlayView=null;
+
+    private static String fetchChangelog(String tag){
+        String[] urls={
+            "https://raw.githubusercontent.com/zihao518/pdd-coupon/main/README.md",
+            "https://gh-proxy.com/https://raw.githubusercontent.com/zihao518/pdd-coupon/main/README.md",
+            "https://ghfast.top/https://raw.githubusercontent.com/zihao518/pdd-coupon/main/README.md"};
+        for(String u:urls){
+            try{
+                HttpURLConnection c=(HttpURLConnection)new URL(u).openConnection();
+                c.setConnectTimeout(6000);c.setReadTimeout(6000);
+                c.setRequestProperty("User-Agent","pdd-coupon");
+                if(c.getResponseCode()>=400)continue;
+                BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"));
+                StringBuilder sb=new StringBuilder();String line;
+                while((line=r.readLine())!=null)sb.append(line).append("\n");
+                String md=sb.toString();
+                String head="### v"+tag;
+                int i=md.indexOf(head);
+                if(i<0)continue;
+                int start=md.indexOf("\n",i);
+                int end=md.indexOf("\n### ",start);
+                String sec=(end<0?md.substring(start):md.substring(start,end)).trim();
+                if(!sec.isEmpty())return sec;
+            }catch(Exception ignored){}
+        }
+        return null;
+    }
     private static void showDialog(Activity act,String cur,String tag,String notes,String url,String name){
         if(overlayView!=null)return;
         float d=act.getResources().getDisplayMetrics().density;
