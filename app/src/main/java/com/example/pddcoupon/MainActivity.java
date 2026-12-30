@@ -12,7 +12,8 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     private Switch enabledSwitch;private Switch remindSwitch;private Switch vibrateSwitch;
-    private TextView statusTv, countdownTv, logTv;
+    private TextView statusTv, countdownTv, logTv, logToggleTv;
+    private boolean logExpanded=false;
     private Handler handler = new Handler(Looper.getMainLooper());
     private Runnable ticker;
 
@@ -76,6 +77,10 @@ public class MainActivity extends Activity {
         statusCard.addView(countdownTv);
         logTv=text("",13,0xFF888888,false);logTv.setPadding(0,dp(8),0,0);
         statusCard.addView(logTv);
+        logToggleTv=text("展开日志 ▾",13,0xFFE02E24,true);
+        logToggleTv.setPadding(0,dp(6),0,0);
+        logToggleTv.setOnClickListener(v->{logExpanded=!logExpanded;refresh();});
+        statusCard.addView(logToggleTv);
         root.addView(statusCard);
 
         LinearLayout settings=card();
@@ -94,7 +99,7 @@ public class MainActivity extends Activity {
         TickSlider advBar=new TickSlider(this);
         advBar.setValue(curAdv);
         advBar.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,dp(104)));
+            LinearLayout.LayoutParams.MATCH_PARENT,dp(52)));
         advBar.listener=v->{
             advVal.setText(advLabel(v));
             Prefs.get(MainActivity.this).edit().putInt("advance_ms",v).apply();
@@ -203,7 +208,13 @@ public class MainActivity extends Activity {
         if(remain>=3600)countdownTv.setText(String.format(Locale.CHINA,"下一场倒计时 %d小时%02d分",remain/3600,(remain%3600)/60));
         else countdownTv.setText(String.format(Locale.CHINA,"下一场倒计时 %02d:%02d",remain/60,remain%60));
         String hist=Prefs.get(this).getString("log_history","");
-        logTv.setText(hist.isEmpty()?"最近动作：暂无":"最近动作：\n"+hist);
+        if(hist.isEmpty()){logTv.setText("最近动作：暂无");logToggleTv.setVisibility(View.GONE);}
+        else{
+            String[] lines=hist.split("\n");
+            logToggleTv.setVisibility(lines.length>1?View.VISIBLE:View.GONE);
+            logToggleTv.setText(logExpanded?"收起日志 ▴":"展开日志（共"+lines.length+"条）▾");
+            logTv.setText("最近动作："+(logExpanded?"\n"+hist:lines[0]));
+        }
     }
     protected void onResume(){super.onResume();UpdateChecker.setResumed(true);
         ticker=new Runnable(){public void run(){refresh();handler.postDelayed(this,500);}};
@@ -215,12 +226,61 @@ public class MainActivity extends Activity {
     // 带固定刻度格的拖动条: -100~+100, 10ms一格共21格; 拖动时拇指上方局部放大显示数值
     class TickSlider extends View {
         java.util.function.IntConsumer listener;
+        private PopupWindow popup;private MagnifierView magView;
+        private void showPopup(){
+            if(popup!=null&&popup.isShowing()){magView.invalidate();return;}
+            magView=new MagnifierView(getContext());
+            popup=new PopupWindow(magView,getWidth(),dp(84),false);
+            popup.setClippingEnabled(false);
+            popup.showAsDropDown(this,0,-getHeight()-dp(88));
+        }
+        private void hidePopup(){if(popup!=null){popup.dismiss();popup=null;}}
+        class MagnifierView extends View{
+            MagnifierView(Context c){super(c);}
+            protected void onDraw(Canvas cv){
+                float mw=getWidth(),mh=getHeight();
+                float cy=mh/2+dp(8);
+                Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+                p.setStyle(Paint.Style.FILL);p.setColor(0xFFFFFFFF);
+                RectF box=new RectF(dp(2),dp(18),mw-dp(2),mh-dp(2));
+                cv.drawRoundRect(box,dp(10),dp(10),p);
+                p.setStyle(Paint.Style.STROKE);p.setColor(0xFFE02E24);p.setStrokeWidth(dp(2));
+                cv.drawRoundRect(box,dp(10),dp(10),p);
+                float pxPer10=(mw-2*dp(18))/8f;
+                p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(0xFFDDDDDD);p.setStrokeWidth(dp(3));
+                cv.drawLine(dp(10),cy,mw-dp(10),cy,p);
+                p.setTextAlign(Paint.Align.CENTER);
+                for(int dv=-40;dv<=40;dv+=10){
+                    int v=value+dv;if(v<-100||v>100)continue;
+                    float x=mw/2f+dv/10f*pxPer10;
+                    boolean major=v%50==0;
+                    p.setStyle(Paint.Style.STROKE);
+                    p.setColor(v==0?0xFFE02E24:0xFF999999);
+                    p.setStrokeWidth(major?dp(3):dp(2));
+                    float len=major?dp(18):dp(11);
+                    cv.drawLine(x,cy-len/2,x,cy+len/2,p);
+                    p.setStyle(Paint.Style.FILL);p.setColor(0xFF666666);
+                    p.setTextSize(dp(10));
+                    cv.drawText(String.valueOf(v),x,dp(32),p);
+                }
+                float cx=mw/2f;
+                p.setStyle(Paint.Style.FILL);p.setColor(0xFFE02E24);
+                Path tri=new Path();
+                tri.moveTo(cx-dp(7),mh-dp(4));tri.lineTo(cx+dp(7),mh-dp(4));
+                tri.lineTo(cx,mh-dp(14));tri.close();cv.drawPath(tri,p);
+                cv.drawCircle(cx,cy,dp(7),p);
+                p.setColor(0xFFFFFFFF);cv.drawCircle(cx,cy,dp(3),p);
+                p.setColor(0xFFE02E24);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(dp(14));
+                cv.drawText((value>0?"+":"")+value+"ms",cx,dp(14),p);
+            }
+        }
         private int value=10;private boolean dragging=false;
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         TickSlider(Context c){super(c);}
         void setValue(int v){value=v;invalidate();}
         private float padX(){return dp(18);}
-        private float trackY(){return getHeight()-dp(22);}
+        private float trackY(){return getHeight()/2f;}
         private float xFor(int v){return padX()+(v+100)/200f*(getWidth()-2*padX());}
         private int valueFor(float x){
             float f=(x-padX())/(getWidth()-2*padX());
@@ -248,51 +308,6 @@ public class MainActivity extends Activity {
             cv.drawCircle(xFor(value),y,dragging?dp(13):dp(11),p);
             p.setColor(0xFFFFFFFF);
             cv.drawCircle(xFor(value),y,dragging?dp(5):dp(4),p);
-            // 拖动时放大镜: 上方放大显示当前刻度附近的刻度段
-            if(dragging){
-                float mw=getWidth()-2*padX();           // 放大镜宽度
-                float mh=dp(46);                        // 放大镜高度
-                float mx=padX(), my=y-dp(34)-mh;        // 放大镜位置
-                float cy=my+mh/2+dp(6);                 // 放大镜内轨道线
-                // 背景
-                p.setStyle(Paint.Style.FILL);p.setColor(0xFFFFFFFF);
-                RectF box=new RectF(mx,my,mx+mw,my+mh);
-                cv.drawRoundRect(box,dp(10),dp(10),p);
-                p.setStyle(Paint.Style.STROKE);p.setColor(0xFFE02E24);p.setStrokeWidth(dp(2));
-                cv.drawRoundRect(box,dp(10),dp(10),p);
-                // 放大刻度: 当前值居中, 每10ms间隔放大到约3倍, 显示+-40ms范围
-                float pxPer10=mw/8f;                    // 放大后10ms的像素间距
-                p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
-                p.setColor(0xFFDDDDDD);p.setStrokeWidth(dp(3));
-                cv.drawLine(mx+dp(8),cy,mx+mw-dp(8),cy,p);
-                p.setTextAlign(Paint.Align.CENTER);
-                for(int dv=-40;dv<=40;dv+=10){
-                    int v=value+dv;
-                    if(v<-100||v>100)continue;
-                    float x=mx+mw/2+dv/10f*pxPer10;
-                    boolean major=v%50==0;
-                    p.setColor(v==0?0xFFE02E24:0xFF999999);
-                    p.setStrokeWidth(major?dp(3):dp(2));
-                    float len=major?dp(18):dp(11);
-                    cv.drawLine(x,cy-len/2,x,cy+len/2,p);
-                    p.setStyle(Paint.Style.FILL);p.setColor(0xFF666666);
-                    p.setTextSize(dp(10));p.setTypeface(Typeface.DEFAULT);
-                    cv.drawText(String.valueOf(v),x,my+dp(13),p);
-                    p.setStyle(Paint.Style.STROKE);
-                }
-                // 中心选中标记
-                float cx=mx+mw/2;
-                p.setStyle(Paint.Style.FILL);p.setColor(0xFFE02E24);
-                Path tri=new Path();
-                tri.moveTo(cx-dp(7),my+mh-dp(2));tri.lineTo(cx+dp(7),my+mh-dp(2));
-                tri.lineTo(cx,my+mh-dp(12));tri.close();cv.drawPath(tri,p);
-                cv.drawCircle(cx,cy,dp(7),p);
-                p.setColor(0xFFFFFFFF);cv.drawCircle(cx,cy,dp(3),p);
-                // 当前数值
-                p.setColor(0xFFE02E24);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(dp(14));
-                cv.drawText((value>0?"+":"")+value+"ms",cx,my-dp(4),p);
-                p.setTypeface(Typeface.DEFAULT);
-            }
         }
         public boolean onTouchEvent(MotionEvent e){
             switch(e.getAction()){
@@ -300,11 +315,12 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_MOVE:
                     dragging=true;
                     int v=valueFor(e.getX());
-                    if(v!=value){value=v;if(listener!=null)listener.accept(v);}
+                    showPopup();
+                    if(v!=value){value=v;if(listener!=null)listener.accept(v);if(magView!=null)magView.invalidate();}
                     invalidate();return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    dragging=false;invalidate();return true;
+                    dragging=false;hidePopup();invalidate();return true;
             }
             return super.onTouchEvent(e);
         }
