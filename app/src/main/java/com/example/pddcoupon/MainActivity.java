@@ -209,8 +209,7 @@ public class MainActivity extends Activity {
 
     // 带固定刻度格的拖动条: -100~+100, 10ms一格共21格; 拖动时拇指上方局部放大显示数值
     class TickSlider extends View {
-        interface Listener{void onValue(int v);}
-        Listener listener;
+        java.util.function.IntConsumer listener;
         private int value=10;private boolean dragging=false;
         private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         TickSlider(Context c){super(c);}
@@ -268,7 +267,7 @@ public class MainActivity extends Activity {
                 case MotionEvent.ACTION_MOVE:
                     dragging=true;
                     int v=valueFor(e.getX());
-                    if(v!=value){value=v;if(listener!=null)listener.onValue(v);}
+                    if(v!=value){value=v;if(listener!=null)listener.accept(v);}
                     invalidate();return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
