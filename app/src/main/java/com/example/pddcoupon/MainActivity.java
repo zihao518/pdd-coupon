@@ -267,7 +267,7 @@ public class MainActivity extends Activity {
                     float x=mx+mw/2+dv/10f*pxPer10;
                     boolean major=v%50==0;
                     p.setColor(v==0?0xFFE02E24:0xFF999999);
-                    p.setStrokeWidth(major?dp(2.5f):dp(1.5f));
+                    p.setStrokeWidth(major?dp(3):dp(2));
                     float len=major?dp(18):dp(11);
                     cv.drawLine(x,cy-len/2,x,cy+len/2,p);
                     p.setStyle(Paint.Style.FILL);p.setColor(0xFF666666);
