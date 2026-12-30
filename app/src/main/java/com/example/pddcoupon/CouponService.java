@@ -17,6 +17,7 @@ public class CouponService extends AccessibilityService {
     private long clickSlot=0;private int clickCount=0;
     private volatile int btnX = -1, btnY = -1;
     private volatile long lastPullSlot = -1;
+    private volatile long pullScheduledSlot = -1;
     private volatile boolean inPdd = false;
     private volatile String statusText = "等待进入拼多多";
     private TextView overlayTv;private LinearLayout overlayRoot;private LinearLayout overlayControls;
@@ -191,26 +192,34 @@ public class CouponService extends AccessibilityService {
             int w=getResources().getDisplayMetrics().widthPixels;
             int h=getResources().getDisplayMetrics().heightPixels;
             long nextSlot=Slots.nextSlotMillis(c);
-            long advance=Prefs.get(this).getInt("advance_ms",500);
+            long advance=Prefs.get(this).getInt("advance_ms",10);
+            if(advance<-100)advance=-100;if(advance>100)advance=100;
             if(nextSlot-TimeSync.now()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);TimeSync.syncAsync();}
-            if(nextSlot-TimeSync.now()<=20000&&nextSlot-TimeSync.now()>advance){recordButton(w,h);return;}
             long now=TimeSync.now();
-            // 提前刷新: 到点前 advance 毫秒下拉
-            if(nextSlot-now<=advance&&nextSlot-now>0&&lastPullSlot!=nextSlot){
-                lastPullSlot=nextSlot;pullDown(w,h);
-                Prefs.log(this,"提前"+advance+"ms下拉刷新");vibrate(120);return;
+            // 刷新时机: advance>0 到点前下拉, <0 到点后延迟下拉, 0 正点下拉
+            // 提前2秒用定时器精确排程, 不受50ms tick粒度影响
+            long pullAt=nextSlot-advance;
+            if(lastPullSlot!=nextSlot&&pullScheduledSlot!=nextSlot&&pullAt-now<=2000&&pullAt-now>-500){
+                pullScheduledSlot=nextSlot;
+                long delay=Math.max(0,pullAt-now);
+                long slotF=nextSlot,advF=advance;
+                exec.schedule(()->{
+                    if(!Prefs.enabled(this)||!inPdd)return;
+                    lastPullSlot=slotF;
+                    pullDown(w,h);vibrate(120);
+                    Prefs.log(this,"刷新下拉: 设定"+(advF>0?"提前"+advF:advF<0?"延迟"+(-advF):"正点")
+                        +"ms, 实际偏移"+(TimeSync.now()-slotF)+"ms");
+                },delay,TimeUnit.MILLISECONDS);
             }
+            if(nextSlot-now<=20000&&nextSlot-now>advance){recordButton(w,h);return;}
             if(!grabbing)return;
             long slotStart=now-(sec*1000L+c.get(Calendar.MILLISECOND));
             if(now-slotStart>3000)return; // 严格限制: 到点3秒后不再点击
+            if(lastPullSlot!=slotStart&&now-slotStart<=600)return; // 等刷新下拉完成再点
             if(clickSlot!=slotStart){clickSlot=slotStart;clickCount=0;}
             if(clickCount>=2)return;
             if(now-lastAction<800)return;
             lastAction=now;clickCount++;
-            if(lastPullSlot!=nextSlot-60000L&&sec<=1&&advance==0){
-                lastPullSlot=nextSlot-60000L;pullDown(w,h);
-                Prefs.log(this,"到点下拉刷新");vibrate(120);return;
-            }
             if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮（第"+clickCount+"/2次）");return;}
             int x=btnX>0?btnX:(int)(w*0.80f);
             int y=btnY>0?btnY:(int)(h*0.235f);

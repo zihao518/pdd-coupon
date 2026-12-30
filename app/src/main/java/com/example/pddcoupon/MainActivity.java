@@ -85,18 +85,34 @@ public class MainActivity extends Activity {
         settings.addView(switchRow("开抢前1分钟提醒","声音+震动+通知，提醒打开拼多多","remind1min",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
         settings.addView(switchRow("通知提醒","后台常驻通知显示下一场时间","notify",true));
-        TextView advTitle=text("提前刷新（到点前下拉）",16,0xFF222222,false);
+        TextView advTitle=text("刷新时机（拖动调整）",16,0xFF222222,false);
         advTitle.setPadding(0,dp(14),0,dp(4));settings.addView(advTitle);
-        RadioGroup rg=new RadioGroup(this);rg.setOrientation(RadioGroup.HORIZONTAL);
-        int[] advVals={0,10,20,30};
-        String[] advLabels={"0ms","10ms","20ms","30ms"};
         int curAdv=Prefs.get(this).getInt("advance_ms",10);
-        for(int i=0;i<advVals.length;i++){
-            RadioButton rb=new RadioButton(this);rb.setText(advLabels[i]);rb.setTextSize(13);
-            rb.setId(1000+advVals[i]);if(advVals[i]==curAdv)rb.setChecked(true);rg.addView(rb);
-        }
-        rg.setOnCheckedChangeListener((g,id)->Prefs.get(this).edit().putInt("advance_ms",id-1000).apply());
-        settings.addView(rg);
+        if(curAdv<-100)curAdv=-100;if(curAdv>100)curAdv=100;
+        TextView advVal=text(advLabel(curAdv),15,0xFFE02E24,true);
+        settings.addView(advVal);
+        SeekBar advBar=new SeekBar(this);
+        advBar.setMax(20);advBar.setProgress((curAdv+100)/10);
+        advBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar s,int p,boolean fromUser){
+                int v=p*10-100;
+                advVal.setText(advLabel(v));
+                Prefs.get(MainActivity.this).edit().putInt("advance_ms",v).apply();
+            }
+            public void onStartTrackingTouch(SeekBar s){}
+            public void onStopTrackingTouch(SeekBar s){}
+        });
+        settings.addView(advBar);
+        LinearLayout advEnds=new LinearLayout(this);advEnds.setOrientation(LinearLayout.HORIZONTAL);
+        TextView left=text("-100ms 延迟",12,0xFF888888,false);
+        TextView mid=text("0 正点",12,0xFF888888,false);
+        TextView right=text("+100ms 提前",12,0xFF888888,false);
+        left.setLayoutParams(new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
+        mid.setLayoutParams(new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
+        mid.setGravity(android.view.Gravity.CENTER);
+        right.setGravity(android.view.Gravity.END);
+        advEnds.addView(left);advEnds.addView(mid);advEnds.addView(right);
+        settings.addView(advEnds);
         TextView calTitle=text("时间校准",16,0xFF222222,false);
         calTitle.setPadding(0,dp(14),0,dp(4));settings.addView(calTitle);
         TextView calStatus=text("当前："+TimeSync.source+"，偏差 "+TimeSync.offsetMs+"ms",13,0xFF888888,false);
@@ -191,4 +207,10 @@ public class MainActivity extends Activity {
         handler.post(ticker);
     }
     protected void onPause(){super.onPause();UpdateChecker.setResumed(false);handler.removeCallbacks(ticker);}
+
+    private String advLabel(int v){
+        if(v>0)return "提前 "+v+"ms 刷新（到点前下拉）";
+        if(v<0)return "延迟 "+(-v)+"ms 刷新（到点后下拉）";
+        return "正点刷新（到点下拉）";
+    }
 }
