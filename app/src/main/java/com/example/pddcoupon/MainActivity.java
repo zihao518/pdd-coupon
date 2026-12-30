@@ -155,12 +155,16 @@ public class MainActivity extends Activity {
 
         LinearLayout help=card();
         help.addView(text("使用方法",17,0xFF222222,true));
-        TextView h=text("1. 开启无障碍服务，允许通知和后台运行\n"
-            +"2. 提前用减减卡解锁，停在拼多多抢券页\n"
-            +"3. 拼多多页面会出现红色悬浮窗，显示毫秒级平台时间和倒计时，可拖动\n"
-            +"4. 到点自动下拉刷新并点击抢券按钮\n\n"
-            +"⚠ 自动化可能触发拼多多风控，风险自行承担。",14,0xFF444444,false);
-        h.setPadding(0,dp(10),0,0);h.setLineSpacing(dp(4),1f);help.addView(h);
+        String[] steps={"开启无障碍服务，允许通知与后台运行",
+            "提前用减减卡解锁，停在拼多多抢券页",
+            "红色悬浮窗显示毫秒时间，可拖动、点击缩放",
+            "到点自动下拉刷新并点击抢券"};
+        for(int i=0;i<steps.length;i++){
+            TextView s=text((i+1)+". "+steps[i],14,0xFF444444,false);
+            s.setPadding(0,dp(8),0,0);help.addView(s);
+        }
+        TextView warn=text("⚠ 自动化可能触发拼多多风控，风险自行承担",13,0xFF999999,false);
+        warn.setPadding(0,dp(12),0,0);help.addView(warn);
         root.addView(help);
 
         LinearLayout about=card();
