@@ -216,10 +216,14 @@ public class CouponService extends AccessibilityService {
             long slotStart=now-(sec*1000L+c.get(Calendar.MILLISECOND));
             if(now-slotStart>3000)return; // 严格限制: 到点3秒后不再点击
             if(lastPullSlot!=slotStart&&now-slotStart<=600)return; // 等刷新下拉完成再点
-            if(clickSlot!=slotStart){clickSlot=slotStart;clickCount=0;}
+            if(clickSlot!=slotStart){clickSlot=slotStart;
+                clickCount=Prefs.get(this).getLong("click_slot",0)==slotStart
+                    ?Prefs.get(this).getInt("click_count",0):0;}
             if(clickCount>=2)return;
             if(now-lastAction<800)return;
             lastAction=now;clickCount++;
+            Prefs.get(this).edit().putLong("click_slot",slotStart)
+                .putInt("click_count",clickCount).apply();
             if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮（第"+clickCount+"/2次）");return;}
             int x=btnX>0?btnX:(int)(w*0.80f);
             int y=btnY>0?btnY:(int)(h*0.235f);
