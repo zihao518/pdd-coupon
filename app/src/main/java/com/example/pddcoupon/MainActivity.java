@@ -91,17 +91,14 @@ public class MainActivity extends Activity {
         if(curAdv<-100)curAdv=-100;if(curAdv>100)curAdv=100;
         TextView advVal=text(advLabel(curAdv),15,0xFFE02E24,true);
         settings.addView(advVal);
-        SeekBar advBar=new SeekBar(this);
-        advBar.setMax(20);advBar.setProgress((curAdv+100)/10);
-        advBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar s,int p,boolean fromUser){
-                int v=p*10-100;
-                advVal.setText(advLabel(v));
-                Prefs.get(MainActivity.this).edit().putInt("advance_ms",v).apply();
-            }
-            public void onStartTrackingTouch(SeekBar s){}
-            public void onStopTrackingTouch(SeekBar s){}
-        });
+        TickSlider advBar=new TickSlider(this);
+        advBar.setValue(curAdv);
+        advBar.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,dp(76)));
+        advBar.listener=v->{
+            advVal.setText(advLabel(v));
+            Prefs.get(MainActivity.this).edit().putInt("advance_ms",v).apply();
+        };
         settings.addView(advBar);
         LinearLayout advEnds=new LinearLayout(this);advEnds.setOrientation(LinearLayout.HORIZONTAL);
         TextView left=text("-100ms 延迟",12,0xFF888888,false);
@@ -208,6 +205,78 @@ public class MainActivity extends Activity {
         handler.post(ticker);
     }
     protected void onPause(){super.onPause();UpdateChecker.setResumed(false);handler.removeCallbacks(ticker);}
+
+
+    // 带固定刻度格的拖动条: -100~+100, 10ms一格共21格; 拖动时拇指上方局部放大显示数值
+    class TickSlider extends View {
+        interface Listener{void onValue(int v);}
+        Listener listener;
+        private int value=10;private boolean dragging=false;
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        TickSlider(Context c){super(c);}
+        void setValue(int v){value=v;invalidate();}
+        private float padX(){return dp(18);}
+        private float trackY(){return getHeight()-dp(22);}
+        private float xFor(int v){return padX()+(v+100)/200f*(getWidth()-2*padX());}
+        private int valueFor(float x){
+            float f=(x-padX())/(getWidth()-2*padX());
+            int v=Math.round(f*20)*10-100;
+            return Math.max(-100,Math.min(100,v));
+        }
+        protected void onDraw(Canvas cv){
+            float y=trackY();
+            // 轨道
+            p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
+            p.setColor(0xFFDDDDDD);p.setStrokeWidth(dp(4));
+            cv.drawLine(padX(),y,getWidth()-padX(),y,p);
+            p.setColor(0xFF009688);
+            cv.drawLine(padX(),y,xFor(value),y,p);
+            // 固定刻度格: 每10ms一小格, 每50ms一大格
+            for(int v=-100;v<=100;v+=10){
+                boolean major=v%50==0;
+                p.setColor(v==0?0xFFE02E24:0xFF999999);
+                p.setStrokeWidth(major?dp(2):dp(1));
+                float len=major?dp(12):dp(7);
+                cv.drawLine(xFor(v),y-len/2,xFor(v),y+len/2,p);
+            }
+            // 拇指
+            p.setStyle(Paint.Style.FILL);p.setColor(0xFF009688);
+            cv.drawCircle(xFor(value),y,dragging?dp(13):dp(11),p);
+            p.setColor(0xFFFFFFFF);
+            cv.drawCircle(xFor(value),y,dragging?dp(5):dp(4),p);
+            // 拖动时局部放大气泡
+            if(dragging){
+                float bx=Math.max(dp(34),Math.min(getWidth()-dp(34),xFor(value)));
+                float by=y-dp(38);
+                p.setColor(0xFFE02E24);
+                cv.drawCircle(bx,by,dp(26),p);
+                Path tri=new Path();
+                tri.moveTo(bx-dp(7),by+dp(20));tri.lineTo(bx+dp(7),by+dp(20));
+                tri.lineTo(xFor(value),y-dp(12));tri.close();
+                cv.drawPath(tri,p);
+                p.setColor(0xFFFFFFFF);p.setTextAlign(Paint.Align.CENTER);
+                p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(dp(15));
+                String s=(value>0?"+":"")+value;
+                cv.drawText(s,bx,by+dp(1),p);
+                p.setTextSize(dp(10));p.setTypeface(Typeface.DEFAULT);
+                cv.drawText("ms",bx,by+dp(14),p);
+            }
+        }
+        public boolean onTouchEvent(MotionEvent e){
+            switch(e.getAction()){
+                case MotionEvent.ACTION_DOWN:
+                case MotionEvent.ACTION_MOVE:
+                    dragging=true;
+                    int v=valueFor(e.getX());
+                    if(v!=value){value=v;if(listener!=null)listener.onValue(v);}
+                    invalidate();return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging=false;invalidate();return true;
+            }
+            return super.onTouchEvent(e);
+        }
+    }
 
     private String advLabel(int v){
         if(v>0)return "提前 "+v+"ms 刷新（到点前下拉）";
