@@ -233,8 +233,10 @@ public class MainActivity extends Activity {
         bUpdate.setOnClickListener(v->{
             if(!bUpdate.isEnabled())return;
             bUpdate.setEnabled(false);bUpdate.setText("检查中…请等待");
+            scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
             UpdateChecker.check(this,true,()->{
                 bUpdate.setEnabled(true);bUpdate.setText("检查更新");
+                scroll.post(()->scroll.fullScroll(View.FOCUS_DOWN));
             });
         });
         about.addView(bUpdate);
