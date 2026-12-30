@@ -152,7 +152,7 @@ public class UpdateChecker {
         if(currentDialog!=null&&currentDialog.isShowing())currentDialog.dismiss();
         AlertDialog dlg=new AlertDialog.Builder(act).setView(root).setCancelable(true).create();
         currentDialog=dlg;dialogShowing=true;
-        dlg.setOnDismissListener(d->{dialogShowing=false;if(currentDialog==dlg)currentDialog=null;});
+        dlg.setOnDismissListener(dd->{dialogShowing=false;if(currentDialog==dlg)currentDialog=null;});
         later.setOnClickListener(v->dlg.dismiss());
         ok.setOnClickListener(v->{dlg.dismiss();download(act,url,name);});
         dlg.show();
