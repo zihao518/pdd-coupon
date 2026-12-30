@@ -67,7 +67,7 @@ public class MainActivity extends Activity {
         root.setPadding(dp(20),dp(28),dp(20),dp(28));scroll.addView(root);
 
         root.addView(text("🎟 抢券助手",26,0xFFE02E24,true));
-        TextView sub=text("8-20点每半小时 · 20-21点每15分钟 · 0点一场",14,0xFF666666,false);
+        TextView sub=text("8:00-19:30每半小时 · 20:00-20:45每15分钟 · 21:00/0:00各一场",14,0xFF666666,false);
         sub.setPadding(0,dp(6),0,0);root.addView(sub);
 
         LinearLayout statusCard=card();
@@ -198,9 +198,10 @@ public class MainActivity extends Activity {
         statusTv.setText(on?"● 服务运行中":"● 服务未开启");
         statusTv.setTextColor(on?0xFF07C160:0xFFE02E24);
         long remain=(Slots.nextSlotMillis(Calendar.getInstance())-System.currentTimeMillis())/1000;
-        if(remain>=3600)countdownTv.setText(String.format(Locale.CHINA,"下一场 %d小时%02d分",remain/3600,(remain%3600)/60));
-        else countdownTv.setText(String.format(Locale.CHINA,"下一场 %02d:%02d",remain/60,remain%60));
-        logTv.setText("最近动作："+Prefs.get(this).getString("last_log","暂无"));
+        if(remain>=3600)countdownTv.setText(String.format(Locale.CHINA,"下一场倒计时 %d小时%02d分",remain/3600,(remain%3600)/60));
+        else countdownTv.setText(String.format(Locale.CHINA,"下一场倒计时 %02d:%02d",remain/60,remain%60));
+        String hist=Prefs.get(this).getString("log_history","");
+        logTv.setText(hist.isEmpty()?"最近动作：暂无":"最近动作：\n"+hist);
     }
     protected void onResume(){super.onResume();UpdateChecker.setResumed(true);
         ticker=new Runnable(){public void run(){refresh();handler.postDelayed(this,500);}};

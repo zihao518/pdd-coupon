@@ -8,6 +8,11 @@ public class Prefs {
     public static boolean notify(Context c){return get(c).getBoolean("notify",true);}
     public static void log(Context c,String s){
         String t=new java.text.SimpleDateFormat("HH:mm:ss",java.util.Locale.CHINA).format(new java.util.Date());
-        get(c).edit().putString("last_log",t+" "+s).apply();
+        String line=t+" "+s;
+        String hist=get(c).getString("log_history","");
+        String[] lines=hist.isEmpty()?new String[0]:hist.split("\n");
+        StringBuilder sb=new StringBuilder(line);
+        for(int i=0;i<lines.length&&i<9;i++)sb.append("\n").append(lines[i]);
+        get(c).edit().putString("last_log",line).putString("log_history",sb.toString()).apply();
     }
 }
