@@ -12,13 +12,13 @@ import java.util.*;
 import java.util.concurrent.*;
 
 public class CouponService extends AccessibilityService {
-    private ScheduledExecutorService exec;
-    private volatile long lastAction = 0;
-    private long clickSlot=0;private int clickCount=0;
+    private static ScheduledExecutorService exec;
+    private static volatile long lastAction = 0;
+    private static long clickSlot=0;private static int clickCount=0;
     private volatile int btnX = -1, btnY = -1;
-    private volatile long lastPullSlot = -1;
-    private volatile long pullScheduledSlot = -1;
-    private volatile long lastPullAt = 0;
+    private static volatile long lastPullSlot = -1;
+    private static volatile long pullScheduledSlot = -1;
+    private static volatile long lastPullAt = 0;
     private volatile boolean inPdd = false;
     private volatile String statusText = "等待进入拼多多";
     private TextView overlayTv;private LinearLayout overlayRoot;private LinearLayout overlayControls;
