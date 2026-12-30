@@ -17,6 +17,8 @@ public class UpdateChecker {
     private static AlertDialog currentDialog=null;
     private static String cachedTag=null,cachedNotes=null,cachedUrl=null,cachedName=null,cachedCur=null;
     public static void setResumed(boolean r){resumed=r;}
+    public interface UpdateListener{void onUpdate(String cur,String tag,String notes,String url,String name);}
+    public static volatile UpdateListener listener=null;
     private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
     private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
     public static void check(Activity act, boolean manual){check(act,manual,null);}
@@ -58,8 +60,8 @@ public class UpdateChecker {
                 if(apkUrl!=null && compare(tag,cur)>0){
                     String url=apkUrl,name=apkName,finalNotes=notes;
                     cachedTag=tag;cachedNotes=finalNotes;cachedUrl=url;cachedName=name;cachedCur=cur;
-                    act.runOnUiThread(()->{if(resumed&&!act.isFinishing()&&!act.isDestroyed())
-                        showDialog(act,cur,tag,finalNotes,url,name);
+                    act.runOnUiThread(()->{
+                        if(listener!=null)listener.onUpdate(cur,tag,finalNotes,url,name);
                         if(onDone!=null)onDone.run();});
                 }else if(manual){
                     act.runOnUiThread(()->{Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show();
@@ -150,14 +152,16 @@ public class UpdateChecker {
         ok.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         btnRow.addView(later);btnRow.addView(ok);root.addView(btnRow);
         if(currentDialog!=null&&currentDialog.isShowing())currentDialog.dismiss();
-        AlertDialog dlg=new AlertDialog.Builder(act).setView(root).setCancelable(true).create();
+        AlertDialog dlg=new AlertDialog.Builder(act).setView(root).setCancelable(false).create();
+        dlg.setCanceledOnTouchOutside(false);
         currentDialog=dlg;dialogShowing=true;
-        dlg.setOnDismissListener(dd->{dialogShowing=false;if(currentDialog==dlg)currentDialog=null;});
+        dlg.setOnDismissListener(dd->{dialogShowing=false;if(currentDialog==dlg)currentDialog=null;Prefs.log(act,"更新弹窗已关闭");});
         later.setOnClickListener(v->dlg.dismiss());
         ok.setOnClickListener(v->{dlg.dismiss();download(act,url,name);});
+        Prefs.log(act,"更新弹窗弹出 v"+tag);
         dlg.show();
     }
-    private static void download(Activity act,String url,String name){
+    public static void download(Activity act,String url,String name){
         Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
         new Thread(()->{
             try{
