@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
         settings.addView(switchRow("开抢前1分钟提醒","声音+震动+通知，提醒打开拼多多","remind1min",true));
         settings.addView(switchRow("震动提醒","开抢前10秒和点击时震动","vibrate",true));
         settings.addView(switchRow("通知提醒","后台常驻通知显示下一场时间","notify",true));
-        TextView advTitle=text("刷新时机（拖动调整）",16,0xFF222222,false);
+        TextView advTitle=text("刷新时机（建议提前400-600ms）",16,0xFF222222,false);
         advTitle.setPadding(0,dp(14),0,dp(4));settings.addView(advTitle);
         int curAdv=Prefs.get(this).getInt("advance_ms",10);
         if(curAdv<-100)curAdv=-100;if(curAdv>600)curAdv=600;
