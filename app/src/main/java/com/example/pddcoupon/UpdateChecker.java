@@ -21,10 +21,6 @@ public class UpdateChecker {
     private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
     public static void check(Activity act, boolean manual){check(act,manual,null);}
     public static void check(Activity act, boolean manual, Runnable onDone){
-        if(manual&&cachedTag!=null&&compare(cachedTag,cachedCur)>0){
-            showDialog(act,cachedCur,cachedTag,cachedNotes,cachedUrl,cachedName);
-            if(onDone!=null)act.runOnUiThread(onDone);return;
-        }
         if(checking||dialogShowing){if(onDone!=null)act.runOnUiThread(onDone);return;}
         checking=true;
         new Thread(()->{
@@ -121,7 +117,6 @@ public class UpdateChecker {
         return null;
     }
     private static void showDialog(Activity act,String cur,String tag,String notes,String url,String name){
-        if(overlayView!=null)return;
         float d=act.getResources().getDisplayMetrics().density;
         int pad=(int)(24*d);
         android.widget.LinearLayout root=new android.widget.LinearLayout(act);
@@ -154,25 +149,13 @@ public class UpdateChecker {
         ok.setBackgroundColor(0x00000000);
         ok.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         btnRow.addView(later);btnRow.addView(ok);root.addView(btnRow);
-        android.widget.FrameLayout mask=new android.widget.FrameLayout(act);
-        mask.setBackgroundColor(0x99000000);
-        mask.setClickable(true);
-        android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(
-            (int)(act.getResources().getDisplayMetrics().widthPixels*0.86),
-            android.widget.FrameLayout.LayoutParams.WRAP_CONTENT);
-        lp.gravity=android.view.Gravity.CENTER;
-        mask.addView(root,lp);
-        android.view.ViewGroup decor=(android.view.ViewGroup)act.getWindow().getDecorView();
-        overlayView=mask;dialogShowing=true;
-        Runnable dismiss=()->{try{decor.removeView(mask);}catch(Exception ignored){}
-            overlayView=null;dialogShowing=false;};
-        later.setOnClickListener(v->dismiss.run());
-        ok.setOnClickListener(v->{dismiss.run();download(act,url,name);});
-        decor.postDelayed(()->{
-            if(!act.isFinishing()&&!act.isDestroyed()&&overlayView==mask)
-                decor.addView(mask,new android.view.ViewGroup.LayoutParams(-1,-1));
-            else{overlayView=null;dialogShowing=false;}
-        },200);
+        if(currentDialog!=null&&currentDialog.isShowing())currentDialog.dismiss();
+        AlertDialog dlg=new AlertDialog.Builder(act).setView(root).setCancelable(true).create();
+        currentDialog=dlg;dialogShowing=true;
+        dlg.setOnDismissListener(d->{dialogShowing=false;if(currentDialog==dlg)currentDialog=null;});
+        later.setOnClickListener(v->dlg.dismiss());
+        ok.setOnClickListener(v->{dlg.dismiss();download(act,url,name);});
+        dlg.show();
     }
     private static void download(Activity act,String url,String name){
         Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
