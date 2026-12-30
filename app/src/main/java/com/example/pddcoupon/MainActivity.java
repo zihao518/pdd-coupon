@@ -241,6 +241,8 @@ public class MainActivity extends Activity {
         root.addView(about);
 
         setContentView(scroll);
+        // Shizuku/MonetSU 授权功能默认开启: 打开应用自动请求授权(已授权则跳过)
+        ShizukuHelper.request(1001);
         try{startForegroundService(new Intent(this,KeepAliveService.class));}catch(Exception ignored){}
     }
 
