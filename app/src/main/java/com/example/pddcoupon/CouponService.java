@@ -18,6 +18,7 @@ public class CouponService extends AccessibilityService {
     private volatile int btnX = -1, btnY = -1;
     private volatile long lastPullSlot = -1;
     private volatile long pullScheduledSlot = -1;
+    private volatile long lastPullAt = 0;
     private volatile boolean inPdd = false;
     private volatile String statusText = "等待进入拼多多";
     private TextView overlayTv;private LinearLayout overlayRoot;private LinearLayout overlayControls;
@@ -33,6 +34,7 @@ public class CouponService extends AccessibilityService {
         super.onServiceConnected();
         Prefs.log(this,"服务已开启");TimeSync.syncAsync();
         createChannel();
+        if(exec!=null)exec.shutdownNow();
         exec = Executors.newSingleThreadScheduledExecutor();
         exec.scheduleAtFixedRate(this::tick, 0, 50, TimeUnit.MILLISECONDS);
     }
@@ -205,7 +207,7 @@ public class CouponService extends AccessibilityService {
                 long slotF=nextSlot,advF=advance;
                 exec.schedule(()->{
                     if(!Prefs.enabled(this)||!inPdd)return;
-                    lastPullSlot=slotF;
+                    lastPullSlot=slotF;lastPullAt=TimeSync.now();
                     pullDown(w,h);vibrate(120);
                     Prefs.log(this,"刷新下拉: 设定"+(advF>0?"提前"+advF:advF<0?"延迟"+(-advF):"正点")
                         +"ms, 实际偏移"+(TimeSync.now()-slotF)+"ms");
@@ -216,6 +218,7 @@ public class CouponService extends AccessibilityService {
             long slotStart=now-(sec*1000L+c.get(Calendar.MILLISECOND));
             if(now-slotStart>3000)return; // 严格限制: 到点3秒后不再点击
             if(lastPullSlot!=slotStart&&now-slotStart<=600)return; // 等刷新下拉完成再点
+            if(now-lastPullAt<450)return; // 下拉手势350ms未完成前点击会打断刷新
             if(clickSlot!=slotStart){clickSlot=slotStart;
                 clickCount=Prefs.get(this).getLong("click_slot",0)==slotStart
                     ?Prefs.get(this).getInt("click_count",0):0;}
@@ -223,7 +226,7 @@ public class CouponService extends AccessibilityService {
             if(now-lastAction<800)return;
             lastAction=now;clickCount++;
             Prefs.get(this).edit().putLong("click_slot",slotStart)
-                .putInt("click_count",clickCount).apply();
+                .putInt("click_count",clickCount).commit();
             if(clickExactButton(w,h)){Prefs.log(this,"已点击抢券按钮（第"+clickCount+"/2次）");return;}
             int x=btnX>0?btnX:(int)(w*0.80f);
             int y=btnY>0?btnY:(int)(h*0.235f);
