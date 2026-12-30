@@ -68,8 +68,8 @@ public class MainActivity extends Activity {
         root.setPadding(dp(20),dp(28),dp(20),dp(28));scroll.addView(root);
 
         root.addView(text("🎟 抢券助手",26,0xFFE02E24,true));
-        TextView sub=text("8:00-19:30每半小时 · 20:00-20:45每15分钟 · 21:00/0:00各一场",14,0xFF666666,false);
-        sub.setPadding(0,dp(6),0,0);root.addView(sub);
+        TextView sub=text("8:00–20:00 每半小时  ·  20:00–21:00 每15分钟\n0:00 一场",14,0xFF666666,false);
+        sub.setPadding(0,dp(6),0,0);sub.setLineSpacing(dp(4),1f);root.addView(sub);
 
         LinearLayout statusCard=card();
         statusTv=text("",17,0xFF222222,true);statusCard.addView(statusTv);
