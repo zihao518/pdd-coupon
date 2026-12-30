@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
         TickSlider advBar=new TickSlider(this);
         advBar.setValue(curAdv);
         advBar.setLayoutParams(new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,dp(76)));
+            LinearLayout.LayoutParams.MATCH_PARENT,dp(104)));
         advBar.listener=v->{
             advVal.setText(advLabel(v));
             Prefs.get(MainActivity.this).edit().putInt("advance_ms",v).apply();
@@ -243,22 +243,50 @@ public class MainActivity extends Activity {
             cv.drawCircle(xFor(value),y,dragging?dp(13):dp(11),p);
             p.setColor(0xFFFFFFFF);
             cv.drawCircle(xFor(value),y,dragging?dp(5):dp(4),p);
-            // 拖动时局部放大气泡
+            // 拖动时放大镜: 上方放大显示当前刻度附近的刻度段
             if(dragging){
-                float bx=Math.max(dp(34),Math.min(getWidth()-dp(34),xFor(value)));
-                float by=y-dp(38);
-                p.setColor(0xFFE02E24);
-                cv.drawCircle(bx,by,dp(26),p);
+                float mw=getWidth()-2*padX();           // 放大镜宽度
+                float mh=dp(46);                        // 放大镜高度
+                float mx=padX(), my=y-dp(34)-mh;        // 放大镜位置
+                float cy=my+mh/2+dp(6);                 // 放大镜内轨道线
+                // 背景
+                p.setStyle(Paint.Style.FILL);p.setColor(0xFFFFFFFF);
+                RectF box=new RectF(mx,my,mx+mw,my+mh);
+                cv.drawRoundRect(box,dp(10),dp(10),p);
+                p.setStyle(Paint.Style.STROKE);p.setColor(0xFFE02E24);p.setStrokeWidth(dp(2));
+                cv.drawRoundRect(box,dp(10),dp(10),p);
+                // 放大刻度: 当前值居中, 每10ms间隔放大到约3倍, 显示+-40ms范围
+                float pxPer10=mw/8f;                    // 放大后10ms的像素间距
+                p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(0xFFDDDDDD);p.setStrokeWidth(dp(3));
+                cv.drawLine(mx+dp(8),cy,mx+mw-dp(8),cy,p);
+                p.setTextAlign(Paint.Align.CENTER);
+                for(int dv=-40;dv<=40;dv+=10){
+                    int v=value+dv;
+                    if(v<-100||v>100)continue;
+                    float x=mx+mw/2+dv/10f*pxPer10;
+                    boolean major=v%50==0;
+                    p.setColor(v==0?0xFFE02E24:0xFF999999);
+                    p.setStrokeWidth(major?dp(2.5f):dp(1.5f));
+                    float len=major?dp(18):dp(11);
+                    cv.drawLine(x,cy-len/2,x,cy+len/2,p);
+                    p.setStyle(Paint.Style.FILL);p.setColor(0xFF666666);
+                    p.setTextSize(dp(10));p.setTypeface(Typeface.DEFAULT);
+                    cv.drawText(String.valueOf(v),x,my+dp(13),p);
+                    p.setStyle(Paint.Style.STROKE);
+                }
+                // 中心选中标记
+                float cx=mx+mw/2;
+                p.setStyle(Paint.Style.FILL);p.setColor(0xFFE02E24);
                 Path tri=new Path();
-                tri.moveTo(bx-dp(7),by+dp(20));tri.lineTo(bx+dp(7),by+dp(20));
-                tri.lineTo(xFor(value),y-dp(12));tri.close();
-                cv.drawPath(tri,p);
-                p.setColor(0xFFFFFFFF);p.setTextAlign(Paint.Align.CENTER);
-                p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(dp(15));
-                String s=(value>0?"+":"")+value;
-                cv.drawText(s,bx,by+dp(1),p);
-                p.setTextSize(dp(10));p.setTypeface(Typeface.DEFAULT);
-                cv.drawText("ms",bx,by+dp(14),p);
+                tri.moveTo(cx-dp(7),my+mh-dp(2));tri.lineTo(cx+dp(7),my+mh-dp(2));
+                tri.lineTo(cx,my+mh-dp(12));tri.close();cv.drawPath(tri,p);
+                cv.drawCircle(cx,cy,dp(7),p);
+                p.setColor(0xFFFFFFFF);cv.drawCircle(cx,cy,dp(3),p);
+                // 当前数值
+                p.setColor(0xFFE02E24);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(dp(14));
+                cv.drawText((value>0?"+":"")+value+"ms",cx,my-dp(4),p);
+                p.setTypeface(Typeface.DEFAULT);
             }
         }
         public boolean onTouchEvent(MotionEvent e){
