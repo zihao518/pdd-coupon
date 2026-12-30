@@ -230,19 +230,19 @@ public class MainActivity extends Activity {
         private void showPopup(){
             if(popup!=null&&popup.isShowing()){magView.invalidate();return;}
             magView=new MagnifierView(getContext());
-            popup=new PopupWindow(magView,getWidth(),dp(84),false);
+            popup=new PopupWindow(magView,getWidth(),dp(78),false);
             popup.setClippingEnabled(false);
-            popup.showAsDropDown(this,0,-getHeight()-dp(88));
+            popup.showAsDropDown(this,0,-getHeight()-dp(74));
         }
         private void hidePopup(){if(popup!=null){popup.dismiss();popup=null;}}
         class MagnifierView extends View{
             MagnifierView(Context c){super(c);}
             protected void onDraw(Canvas cv){
                 float mw=getWidth(),mh=getHeight();
-                float cy=mh/2+dp(8);
+                float cy=mh/2+dp(14);
                 Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
                 p.setStyle(Paint.Style.FILL);p.setColor(0xFFFFFFFF);
-                RectF box=new RectF(dp(2),dp(18),mw-dp(2),mh-dp(2));
+                RectF box=new RectF(dp(2),dp(2),mw-dp(2),mh-dp(2));
                 cv.drawRoundRect(box,dp(10),dp(10),p);
                 p.setStyle(Paint.Style.STROKE);p.setColor(0xFFE02E24);p.setStrokeWidth(dp(2));
                 cv.drawRoundRect(box,dp(10),dp(10),p);
@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
                     cv.drawLine(x,cy-len/2,x,cy+len/2,p);
                     p.setStyle(Paint.Style.FILL);p.setColor(0xFF666666);
                     p.setTextSize(dp(10));
-                    cv.drawText(String.valueOf(v),x,dp(32),p);
+                    cv.drawText(String.valueOf(v),x,dp(34),p);
                 }
                 float cx=mw/2f;
                 p.setStyle(Paint.Style.FILL);p.setColor(0xFFE02E24);
@@ -272,7 +272,7 @@ public class MainActivity extends Activity {
                 cv.drawCircle(cx,cy,dp(7),p);
                 p.setColor(0xFFFFFFFF);cv.drawCircle(cx,cy,dp(3),p);
                 p.setColor(0xFFE02E24);p.setTypeface(Typeface.DEFAULT_BOLD);p.setTextSize(dp(14));
-                cv.drawText((value>0?"+":"")+value+"ms",cx,dp(14),p);
+                cv.drawText((value>0?"+":"")+value+"ms",cx,dp(18),p);
             }
         }
         private int value=10;private boolean dragging=false;
