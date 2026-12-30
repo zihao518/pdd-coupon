@@ -19,11 +19,13 @@ public class UpdateChecker {
     public static void setResumed(boolean r){resumed=r;}
     private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
     private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
-    public static void check(Activity act, boolean manual){
+    public static void check(Activity act, boolean manual){check(act,manual,null);}
+    public static void check(Activity act, boolean manual, Runnable onDone){
         if(manual&&cachedTag!=null&&compare(cachedTag,cachedCur)>0){
-            showDialog(act,cachedCur,cachedTag,cachedNotes,cachedUrl,cachedName);return;
+            showDialog(act,cachedCur,cachedTag,cachedNotes,cachedUrl,cachedName);
+            if(onDone!=null)act.runOnUiThread(onDone);return;
         }
-        if(checking||dialogShowing)return;
+        if(checking||dialogShowing){if(onDone!=null)act.runOnUiThread(onDone);return;}
         checking=true;
         new Thread(()->{
             try{
@@ -61,13 +63,17 @@ public class UpdateChecker {
                     String url=apkUrl,name=apkName,finalNotes=notes;
                     cachedTag=tag;cachedNotes=finalNotes;cachedUrl=url;cachedName=name;cachedCur=cur;
                     act.runOnUiThread(()->{if(resumed&&!act.isFinishing()&&!act.isDestroyed())
-                        showDialog(act,cur,tag,finalNotes,url,name);});
+                        showDialog(act,cur,tag,finalNotes,url,name);
+                        if(onDone!=null)onDone.run();});
                 }else if(manual){
-                    act.runOnUiThread(()->Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show());
-                }
+                    act.runOnUiThread(()->{Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show();
+                        if(onDone!=null)onDone.run();});
+                }else if(onDone!=null)act.runOnUiThread(onDone);
             }catch(Exception e){
                 checking=false;
-                if(manual)act.runOnUiThread(()->Toast.makeText(act,"检查更新失败："+e.getMessage(),Toast.LENGTH_LONG).show());
+                if(manual)act.runOnUiThread(()->{Toast.makeText(act,"检查更新失败："+e.getMessage(),Toast.LENGTH_LONG).show();
+                    if(onDone!=null)onDone.run();});
+                else if(onDone!=null)act.runOnUiThread(onDone);
             }
         }).start();
     }
