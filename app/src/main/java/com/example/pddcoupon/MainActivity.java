@@ -93,7 +93,7 @@ public class MainActivity extends Activity {
         TextView advTitle=text("刷新时机（拖动调整）",16,0xFF222222,false);
         advTitle.setPadding(0,dp(14),0,dp(4));settings.addView(advTitle);
         int curAdv=Prefs.get(this).getInt("advance_ms",10);
-        if(curAdv<-100)curAdv=-100;if(curAdv>100)curAdv=100;
+        if(curAdv<-100)curAdv=-100;if(curAdv>600)curAdv=600;
         TextView advVal=text(advLabel(curAdv),15,0xFFE02E24,true);
         settings.addView(advVal);
         TickSlider advBar=new TickSlider(this);
@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         LinearLayout advEnds=new LinearLayout(this);advEnds.setOrientation(LinearLayout.HORIZONTAL);
         TextView left=text("-100ms 延迟",12,0xFF888888,false);
         TextView mid=text("0 正点",12,0xFF888888,false);
-        TextView right=text("+100ms 提前",12,0xFF888888,false);
+        TextView right=text("+600ms 提前",12,0xFF888888,false);
         left.setLayoutParams(new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
         mid.setLayoutParams(new LinearLayout.LayoutParams(0,LinearLayout.LayoutParams.WRAP_CONTENT,1));
         mid.setGravity(android.view.Gravity.CENTER);
@@ -312,7 +312,7 @@ public class MainActivity extends Activity {
                 cv.drawLine(dp(10),cy,mw-dp(10),cy,p);
                 p.setTextAlign(Paint.Align.CENTER);
                 for(int dv=-40;dv<=40;dv+=10){
-                    int v=value+dv;if(v<-100||v>100)continue;
+                    int v=value+dv;if(v<-100||v>600)continue;
                     float x=mw/2f+dv/10f*pxPer10;
                     boolean major=v%50==0;
                     p.setStyle(Paint.Style.STROKE);
@@ -341,11 +341,11 @@ public class MainActivity extends Activity {
         void setValue(int v){value=v;invalidate();}
         private float padX(){return dp(18);}
         private float trackY(){return getHeight()/2f;}
-        private float xFor(int v){return padX()+(v+100)/200f*(getWidth()-2*padX());}
+        private float xFor(int v){return padX()+(v+100)/700f*(getWidth()-2*padX());}
         private int valueFor(float x){
             float f=(x-padX())/(getWidth()-2*padX());
-            int v=Math.round(f*20)*10-100;
-            return Math.max(-100,Math.min(100,v));
+            int v=Math.round(f*70)*10-100;
+            return Math.max(-100,Math.min(600,v));
         }
         protected void onDraw(Canvas cv){
             float y=trackY();
@@ -356,7 +356,7 @@ public class MainActivity extends Activity {
             p.setColor(0xFF009688);
             cv.drawLine(padX(),y,xFor(value),y,p);
             // 固定刻度格: 每10ms一小格, 每50ms一大格
-            for(int v=-100;v<=100;v+=10){
+            for(int v=-100;v<=600;v+=10){
                 boolean major=v%50==0;
                 p.setColor(v==0?0xFFE02E24:0xFF999999);
                 p.setStrokeWidth(major?dp(2):dp(1));
