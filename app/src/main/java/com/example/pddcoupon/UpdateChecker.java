@@ -58,10 +58,10 @@ public class UpdateChecker {
                 String cur=act.getPackageManager().getPackageInfo(act.getPackageName(),0).versionName;
                 checking=false;
                 if(apkUrl!=null && compare(tag,cur)>0){
-                    String url=apkUrl,name=apkName;
-                    cachedTag=tag;cachedNotes=notes;cachedUrl=url;cachedName=name;cachedCur=cur;
+                    String url=apkUrl,name=apkName,finalNotes=notes;
+                    cachedTag=tag;cachedNotes=finalNotes;cachedUrl=url;cachedName=name;cachedCur=cur;
                     act.runOnUiThread(()->{if(resumed&&!act.isFinishing()&&!act.isDestroyed())
-                        showDialog(act,cur,tag,notes,url,name);});
+                        showDialog(act,cur,tag,finalNotes,url,name);});
                 }else if(manual){
                     act.runOnUiThread(()->Toast.makeText(act,"已是最新版 v"+cur,Toast.LENGTH_SHORT).show());
                 }
