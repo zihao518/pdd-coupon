@@ -68,8 +68,8 @@ public class MainActivity extends Activity {
         root.setPadding(dp(20),dp(28),dp(20),dp(28));scroll.addView(root);
 
         root.addView(text("🎟 抢券助手",26,0xFFE02E24,true));
-        TextView sub=text("8:00–20:00 每半小时  ·  20:00–21:00 每15分钟\n0:00 一场",14,0xFF666666,false);
-        sub.setPadding(0,dp(6),0,0);sub.setLineSpacing(dp(4),1f);root.addView(sub);
+        TextView sub=text("8:00–20:00 每半小时 · 20:00–21:00 每15分钟 · 0:00 一场",11,0xFF666666,false);
+        sub.setPadding(0,dp(6),0,0);sub.setSingleLine(true);root.addView(sub);
 
         LinearLayout statusCard=card();
         statusTv=text("",17,0xFF222222,true);statusCard.addView(statusTv);
@@ -155,12 +155,12 @@ public class MainActivity extends Activity {
 
         LinearLayout help=card();
         help.addView(text("使用方法",17,0xFF222222,true));
-        String[] steps={"开启无障碍服务，允许通知与后台运行",
-            "提前用减减卡解锁，停在拼多多抢券页",
-            "红色悬浮窗显示毫秒时间，可拖动、点击缩放",
+        String[] steps={"开启无障碍，允许通知与后台运行",
+            "减减卡提前解锁，停在抢券页",
+            "悬浮窗显示毫秒时间，可拖动缩放",
             "到点自动下拉刷新并点击抢券"};
         for(int i=0;i<steps.length;i++){
-            TextView s=text((i+1)+". "+steps[i],14,0xFF444444,false);
+            TextView s=text((i+1)+". "+steps[i],13,0xFF444444,false);s.setSingleLine(true);
             s.setPadding(0,dp(8),0,0);help.addView(s);
         }
         TextView warn=text("⚠ 自动化可能触发拼多多风控，风险自行承担",13,0xFF999999,false);
