@@ -173,12 +173,17 @@ public class MainActivity extends Activity {
         TextView verTv=text("当前版本 v"+ver,14,0xFF666666,false);
         verTv.setPadding(0,dp(8),0,0);about.addView(verTv);
         Button bUpdate=button("检查更新",0xFFE02E24,Color.WHITE);
-        bUpdate.setOnClickListener(v->UpdateChecker.check(this,true));
+        bUpdate.setOnClickListener(v->{
+            if(!bUpdate.isEnabled())return;
+            bUpdate.setEnabled(false);bUpdate.setText("检查中…请等待");
+            UpdateChecker.check(this,true,()->{
+                bUpdate.setEnabled(true);bUpdate.setText("检查更新");
+            });
+        });
         about.addView(bUpdate);
         root.addView(about);
 
         setContentView(scroll);
-        UpdateChecker.check(this,false);
         try{startForegroundService(new Intent(this,KeepAliveService.class));}catch(Exception ignored){}
     }
 
