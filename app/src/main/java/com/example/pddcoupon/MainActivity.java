@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b){
         super.onCreate(b);
         if(Build.VERSION.SDK_INT>=33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);
-        ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xFFF5F5F7);
+        final ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xFFF5F5F7);
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20),dp(28),dp(20),dp(28));scroll.addView(root);
 
@@ -235,6 +235,7 @@ public class MainActivity extends Activity {
                     });
             });
             updateCard.setVisibility(View.VISIBLE);
+            updateCard.post(()->scroll.smoothScrollTo(0,updateCard.getBottom()));
             Prefs.log(MainActivity.this,"发现新版本 v"+tag+"（页面内显示）");
         };
         Button bUpdate=button("检查更新",0xFFE02E24,Color.WHITE);

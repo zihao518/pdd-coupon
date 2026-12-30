@@ -164,7 +164,6 @@ public class UpdateChecker {
     }
     public static void download(Activity act,String url,String name){download(act,url,name,null);}
     public static void download(Activity act,String url,String name,ProgressListener pl){
-        Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
         new Thread(()->{
             try{
                 File dir=new File(act.getExternalCacheDir(),"update");
@@ -193,7 +192,7 @@ public class UpdateChecker {
                 if(total>0&&done<total)throw new java.io.IOException("下载中断 "+done+"/"+total);
                 act.runOnUiThread(()->install(act,out));
             }catch(Exception e){
-                act.runOnUiThread(()->{Toast.makeText(act,"下载失败："+e.getMessage(),Toast.LENGTH_LONG).show();
+                act.runOnUiThread(()->{
                     if(pl!=null)pl.onFail(e.getMessage());});
             }
         }).start();
