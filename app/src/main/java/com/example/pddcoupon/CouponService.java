@@ -195,7 +195,7 @@ public class CouponService extends AccessibilityService {
             int h=getResources().getDisplayMetrics().heightPixels;
             long nextSlot=Slots.nextSlotMillis(c);
             long advance=Prefs.get(this).getInt("advance_ms",10);
-            if(advance<-100)advance=-100;if(advance>100)advance=100;
+            if(advance<-100)advance=-100;if(advance>600)advance=600;
             if(nextSlot-TimeSync.now()<=10000&&lastVibrateSlot!=nextSlot){lastVibrateSlot=nextSlot;vibrate(200);TimeSync.syncAsync();}
             long now=TimeSync.now();
             // 刷新时机: advance>0 到点前下拉, <0 到点后延迟下拉, 0 正点下拉
