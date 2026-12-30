@@ -18,6 +18,7 @@ public class UpdateChecker {
     private static String cachedTag=null,cachedNotes=null,cachedUrl=null,cachedName=null,cachedCur=null;
     public static void setResumed(boolean r){resumed=r;}
     public interface UpdateListener{void onUpdate(String cur,String tag,String notes,String url,String name);}
+    public interface ProgressListener{void onProgress(int percent,long done,long total);void onFail(String msg);}
     public static volatile UpdateListener listener=null;
     private static final String API="https://api.github.com/repos/zihao518/pdd-coupon/releases/latest";
     private static final String[] PROXIES={"","https://gh-proxy.com/","https://ghfast.top/","https://ghproxy.net/"};
@@ -161,7 +162,8 @@ public class UpdateChecker {
         Prefs.log(act,"更新弹窗弹出 v"+tag);
         dlg.show();
     }
-    public static void download(Activity act,String url,String name){
+    public static void download(Activity act,String url,String name){download(act,url,name,null);}
+    public static void download(Activity act,String url,String name,ProgressListener pl){
         Toast.makeText(act,"开始下载 "+name,Toast.LENGTH_SHORT).show();
         new Thread(()->{
             try{
@@ -169,7 +171,7 @@ public class UpdateChecker {
                 if(!dir.exists())dir.mkdirs();
                 File out=new File(dir,name);
                 String[] mirrors={"", "https://gh-proxy.com/", "https://ghfast.top/", "https://ghproxy.net/", "https://mirror.ghproxy.com/"};
-                InputStream in=null;Exception last=null;
+                InputStream in=null;Exception last=null;long total=-1;
                 for(String prefix:mirrors){
                     try{
                         HttpURLConnection c=(HttpURLConnection)new URL(prefix+url).openConnection();
@@ -177,17 +179,22 @@ public class UpdateChecker {
                         c.setConnectTimeout(8000);c.setReadTimeout(30000);
                         c.setRequestProperty("User-Agent","pdd-coupon");
                         if(c.getResponseCode()>=400)throw new java.io.IOException("HTTP "+c.getResponseCode());
-                        in=c.getInputStream();break;
+                        total=c.getContentLengthLong();in=c.getInputStream();break;
                     }catch(Exception e){last=e;}
                 }
                 if(in==null)throw last!=null?last:new java.io.IOException("download failed");
                 FileOutputStream fos=new FileOutputStream(out);
-                byte[] buf=new byte[8192];int n;
-                while((n=in.read(buf))>0)fos.write(buf,0,n);
+                byte[] buf=new byte[16384];int n;long done=0;int lastPct=-1;
+                while((n=in.read(buf))>0){fos.write(buf,0,n);done+=n;
+                    if(pl!=null&&total>0){int pct=(int)(done*100/total);
+                        if(pct!=lastPct){lastPct=pct;long dF=done,tF=total;
+                            act.runOnUiThread(()->pl.onProgress(pct,dF,tF));}}}
                 fos.close();in.close();
+                if(total>0&&done<total)throw new java.io.IOException("下载中断 "+done+"/"+total);
                 act.runOnUiThread(()->install(act,out));
             }catch(Exception e){
-                act.runOnUiThread(()->Toast.makeText(act,"下载失败："+e.getMessage(),Toast.LENGTH_LONG).show());
+                act.runOnUiThread(()->{Toast.makeText(act,"下载失败："+e.getMessage(),Toast.LENGTH_LONG).show();
+                    if(pl!=null)pl.onFail(e.getMessage());});
             }
         }).start();
     }

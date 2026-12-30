@@ -191,6 +191,14 @@ public class MainActivity extends Activity {
         TextView uTitle=text("",16,0xFFE02E24,true);updateCard.addView(uTitle);
         TextView uNotes=text("",14,0xFF444444,false);
         uNotes.setPadding(0,dp(6),0,0);updateCard.addView(uNotes);
+        ProgressBar uBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+        uBar.setMax(100);uBar.setProgress(0);uBar.setVisibility(View.GONE);
+        LinearLayout.LayoutParams barLp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,dp(14));
+        barLp.topMargin=dp(10);uBar.setLayoutParams(barLp);
+        updateCard.addView(uBar);
+        TextView uProg=text("",13,0xFF666666,false);
+        uProg.setVisibility(View.GONE);updateCard.addView(uProg);
         LinearLayout uBtns=new LinearLayout(this);uBtns.setOrientation(LinearLayout.HORIZONTAL);
         uBtns.setPadding(0,dp(10),0,0);
         Button uLater=button("稍后再说",0xFFEEEEEE,0xFF666666);
@@ -207,8 +215,25 @@ public class MainActivity extends Activity {
             String clean=notes==null?"":notes.replaceAll("https?://\\S+","")
                 .replace("**Full Changelog**:","").replace("**","").trim();
             uNotes.setText(clean);
-            uOk.setOnClickListener(v->{updateCard.setVisibility(View.GONE);
-                UpdateChecker.download(MainActivity.this,url,name);});
+            uOk.setOnClickListener(v->{
+                uOk.setEnabled(false);uLater.setEnabled(false);
+                uOk.setText("下载中…");
+                uBar.setVisibility(View.VISIBLE);uBar.setProgress(0);
+                uProg.setVisibility(View.VISIBLE);uProg.setText("正在连接…");
+                UpdateChecker.download(MainActivity.this,url,name,
+                    new UpdateChecker.ProgressListener(){
+                        public void onProgress(int pct,long done,long total){
+                            uBar.setProgress(pct);
+                            uProg.setText("下载中 "+pct+"%（"
+                                +String.format(Locale.CHINA,"%.1f/%.1f MB",done/1048576f,total/1048576f)+"）");
+                        }
+                        public void onFail(String msg){
+                            uProg.setText("下载中断/失败："+msg+"，可重试");
+                            uOk.setEnabled(true);uLater.setEnabled(true);
+                            uOk.setText("重新下载");
+                        }
+                    });
+            });
             updateCard.setVisibility(View.VISIBLE);
             Prefs.log(MainActivity.this,"发现新版本 v"+tag+"（页面内显示）");
         };
